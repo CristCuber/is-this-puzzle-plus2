@@ -39,3 +39,9 @@ export function dragStep(v, dx, dy, ms) {
   const speed = Math.hypot(dx, dy) / Math.max(ms, 1), gain = limit(0.25 + ((speed - 0.05) / 0.45) * 0.75, 0.25, 1);
   return [(dx * gain) / v.scale, (dy * gain) / v.scale];
 }
+
+/** Where to draw the outline on the camera: point of the outline -> screen, clear of the slanted edges above and below. */
+export function guideAt(w, h, edge) {
+  const k = Math.min(w * 0.86, h - 2 * edge - 16) / 0.48; // an outline is at most 0.48 across
+  return (q) => [w / 2 + q.u * k, h / 2 + q.v * k];
+}

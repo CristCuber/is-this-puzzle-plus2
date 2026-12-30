@@ -7,11 +7,11 @@ import { layerNames, nextPhoto, readMarks, summarise } from './result.js';
 import { RULES } from './rules.js';
 import { startPicture } from './start-picture.js';
 import { band } from './verdict.js';
-import { dragStep, fitView, frameView, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
+import { dragStep, fitView, frameView, guideAt, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
 
 const NAMES = { 222: '2x2', 333: '3x3', 444: '4x4', 555: '5x5', 666: '6x6', 777: '7x7', minx: 'Megaminx', pyram: 'Pyraminx', skewb: 'Skewb', sq1: 'Square-1', fto: 'FTO' };
 const PICK = ['222', '333', '444', '555', '666', '777', 'minx', 'pyram', 'skewb', 'sq1', 'fto'];
-const SLANT = 82, REACH = 40, LOUPE_ZOOM = 4; // screen pixels; loupe: times the zoom of the stage
+const SLANT = 82, EDGE = 26, REACH = 40, LOUPE_ZOOM = 4; // screen pixels; loupe: times the zoom of the stage
 const app = document.getElementById('app'), $ = (s) => app.querySelector(s), $$ = (s) => [...app.querySelectorAll(s)];
 
 let saved = null;
@@ -51,9 +51,9 @@ const SCREENS = {
   pick: () => `<section class="screen pick">${langButton()}<h1 tabindex="-1">${t('pick.title')}</h1>
     <ul>${PICK.map((id) => `<li><button data-do="puzzle" data-id="${id}" aria-pressed="${id === state.puzzle}" lang="en">${NAMES[id]}</button></li>`).join('')}</ul></section>`,
 
-  shoot: () => `<section class="screen shoot"><div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg></div>${langButton()}
+  shoot: () => `<section class="screen shoot">${langButton()}
     <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
-    <div class="grow"></div>
+    <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg></div>
     <div class="panel"><p class="note">${state.plan ? t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') }) : t('shoot.hint')}</p>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
       <div class="actions"><button class="side" data-do="choose">${t('shoot.choose')}</button><button class="main" data-do="take">${t('shoot.take')}</button></div></div></section>`,
 
@@ -136,10 +136,12 @@ async function startCamera() {
     const asked = (state.asking ??= openCamera(navigator.mediaDevices)), r = await asked;
     if (state.asking === asked) state.asking = null;
     if (state.screen !== 'shoot') { if (r.ok && r.stream !== state.camera) closeCamera(r.stream); return; }
-    if (!r.ok) { if (state.message !== 'shoot.unreadable') state.message = `shoot.${r.reason}`; const w = $('.warn'); w.hidden = false; w.textContent = t(state.message); return; }
+    if (!r.ok) { if (state.message !== 'shoot.unreadable') state.message = `shoot.${r.reason}`; const w = $('.warn'); w.hidden = false; w.textContent = t(state.message); drawGuide(); return; }
     state.camera = r.stream;
   }
   const video = $('video');
+  // the box gets the shape of the camera picture, so that what shows is what the photo will have
+  video.onresize = () => { if (video.videoWidth) { $('.live').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`; drawGuide(); } };
   video.srcObject = state.camera; video.hidden = false;
   video.play().catch(() => {});
 }
@@ -248,9 +250,7 @@ function frameDial(size) {
 function drawGuide() {
   const svg = $('.guide');
   if (!svg) return;
-  // Drawn between the two colour fields, as large as fits there.
-  const box = svg.getBoundingClientRect(), top = $('.shoot .top').getBoundingClientRect().bottom - 60, bottom = $('.shoot .panel').getBoundingClientRect().top + 20, k = Math.min(box.width * 0.86, bottom - top) / 0.48;
-  const at = (q) => [box.width / 2 + q.u * k, (top + bottom) / 2 - box.top + q.v * k];
+  const box = svg.getBoundingClientRect(), at = guideAt(box.width, box.height, EDGE);
   svg.innerHTML = M.outline(M.newMarks(state.puzzle)).map((f) => `<path d="${path(f.points, at)}" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
 }
 function fitStage() {

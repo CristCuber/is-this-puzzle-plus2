@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEXT, dateText, firstLanguage, outcomesText, pairText, translate } from '../src/i18n.js';
-import { fitView, refitView, reachable, toPhoto, toScreen, zoomAt, pan, dragStep } from '../src/view.js';
+import { guideAt, fitView, refitView, reachable, toPhoto, toScreen, zoomAt, pan, dragStep } from '../src/view.js';
 import { colourName, colourDistance, median } from '../src/colour.js';
 import { openCamera } from '../src/camera.js';
+import { newMarks, outline } from '../src/marks.js';
+import { PUZZLES } from '../src/puzzles.js';
 import { fileFor } from '../serve.mjs';
 
 test('FR-013: both languages have the same texts, none empty or left to fill in', () => {
@@ -102,4 +104,13 @@ test('possible results are listed as a person would say them', () => {
 });
 test('the date of the Regulations is written with the year used by the WCA', () => {
   assert.equal(dateText('en', '2027-01-02'), '2 January 2027'); assert.equal(dateText('th', '2027-01-02'), '2 ม.ค. 2027');
+});
+
+test('FR-003: the outline on the camera is inside the clear part of the picture, for every puzzle and screen', () => {
+  for (const id of Object.keys(PUZZLES)) for (const [w, h] of [[390, 520], [390, 440], [320, 300], [520, 390], [390, 180]]) {
+    const at = guideAt(w, h, 26), all = outline(newMarks(id)).flatMap((f) => f.points.map(at)), xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
+    assert.ok(Math.min(...xs) >= 8 && Math.max(...xs) <= w - 8, `${id} ${w}x${h} across ${Math.min(...xs)} ${Math.max(...xs)}`);
+    assert.ok(Math.min(...ys) >= 26 && Math.max(...ys) <= h - 26, `${id} ${w}x${h} down ${Math.min(...ys)} ${Math.max(...ys)}`);
+    assert.ok(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) > 0.6 * Math.min(w, h - 52), `${id} ${w}x${h} too small`);
+  }
 });
