@@ -5,10 +5,10 @@
 **https://cristcuber.github.io/is-this-puzzle-plus2/**
 
 <p>
-<img src="docs/images/th/camera.jpg" width="200" alt="หน้ากล้อง / Camera screen">
-<img src="docs/images/th/placed.jpg" width="200" alt="วางจุด / Placing points">
-<img src="docs/images/en/result-ok.jpg" width="200" alt="ผลไม่เกินเกณฑ์ / Result within limit">
-<img src="docs/images/en/result-plus2.jpg" width="200" alt="ผล +2 / Result +2">
+<img src="docs/images/th/camera.jpg" width="170" alt="หน้ากล้อง / Camera screen">
+<img src="docs/images/th/placed.jpg" width="170" alt="วางจุด / Placing points">
+<img src="docs/images/en/result-ok.jpg" width="170" alt="ผลไม่เกินเกณฑ์ / Result within limit">
+<img src="docs/images/en/result-plus2.jpg" width="170" alt="ผล +2 / Result +2">
 </p>
 
 ## ไทย
