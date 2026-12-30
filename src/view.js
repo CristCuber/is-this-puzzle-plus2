@@ -40,8 +40,8 @@ export function dragStep(v, dx, dy, ms) {
   return [(dx * gain) / v.scale, (dy * gain) / v.scale];
 }
 
-/** Where to draw the outline on the camera: point of the outline -> screen, clear of the slanted edges above and below. */
-export function guideAt(w, h, edge) {
-  const k = Math.min(w * 0.86, h - 2 * edge - 16) / 0.48; // an outline is at most 0.48 across
-  return (q) => [w / 2 + q.u * k, h / 2 + q.v * k];
+/** Where to draw the outline on the camera: point of the outline -> screen, clear of the slanted edges above and below, and of what stands at the foot. */
+export function guideAt(w, h, edge, foot = 0) {
+  const k = Math.min(w * 0.86, h - 2 * edge - foot - 16) / 0.48; // an outline is at most 0.48 across
+  return (q) => [w / 2 + q.u * k, (h - foot) / 2 + q.v * k];
 }

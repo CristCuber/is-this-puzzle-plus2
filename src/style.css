@@ -54,7 +54,10 @@ h1:focus { outline: none; box-shadow: none; }
 .shoot .top h1.long { font-size: min(36px, 9.6vw); line-height: 44px; }
 .shoot .top:has(.long) { padding-bottom: 12px; }
 .live { position: relative; width: 100%; aspect-ratio: 3 / 4; flex: 0 1 auto; min-height: 120px; }
-.live video, .live svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.live video, .live .guide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sides { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 34px; display: flex; align-items: center; justify-content: space-between; }
+.sides button { width: 48px; height: 48px; border: 0; border-radius: 24px; background: #fff; display: grid; place-items: center; }
+.sides p { padding: 4px 16px; border-radius: 18px; background: var(--ink); color: #fff; font-weight: 700; }
 .shoot .panel { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: -26px; padding: 36px var(--pad) calc(18px + env(safe-area-inset-bottom)); clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%); }
 .shoot .note { margin-top: auto; } /* room to spare goes above the words, the buttons stay near the thumb */
 .shoot .actions { margin-top: 12px; }

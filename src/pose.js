@@ -34,7 +34,13 @@ function findOptions(puzzle) {
       if (score >= 8) break;
     }
     return best.o;
-  })).sort((a, b) => b.upright - a.upright);
+  })).sort((a, b) => Math.round((b.upright - a.upright) * 1e6) || covered(puzzle, a) - covered(puzzle, b));
+}
+/** 1 when one part hides nearly all of the other, as when a corner of a Skewb points at the eye; else 0. */
+function covered(puzzle, o) {
+  const gaps = [o.nearGap(axisOf(puzzle, o.axis).cuts.length)], faces = outlines(puzzle, o.axis, gaps, startPose(puzzle, o, gaps)).reverse(), seen = [0, 0], step = START_SIZE / 25;
+  for (let u = -START_SIZE; u <= START_SIZE; u += step) for (let v = -START_SIZE; v <= START_SIZE; v += step) { const top = faces.find((f) => inside(f.points, u, v)); if (top) seen[top.block]++; }
+  return Math.min(...seen) < 0.08 * (seen[0] + seen[1]) ? 1 : 0;
 }
 
 /** gaps: where the outline is split; turned: those of them that start off, the rest start aligned. */
@@ -82,6 +88,27 @@ export function outlines(puzzle, axisId, gaps, pose) {
     }
   }
   return out;
+}
+
+/** The same faces with the lines between the pieces on them: seams, [[{ u, v }, { u, v }]]. */
+export function withSeams(puzzle, axisId, gaps, pose) {
+  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps), split = new Set(gaps);
+  const cutsOf = PUZZLES[puzzle].axes.flatMap((a) => a.cuts.flatMap((c, i) => (a.id === axisId && split.has(i) ? [] : [[a.dir, c]])));
+  return outlines(puzzle, axisId, gaps, pose).map((f) => {
+    if (f.face === null) return { ...f, seams: [] };
+    const at = f.points.map((q) => parts[f.block].points.find((p) => p.id === q.id).at);
+    const seams = cutsOf.flatMap(([dir, c]) => {
+      const off = at.map((p) => dot(p, dir) - c), ends = [];
+      if (!off.some((d) => d > 1e-6) || !off.some((d) => d < -1e-6)) return []; // beside the face or along its edge
+      at.forEach((p, i) => {
+        const j = (i + 1) % at.length;
+        if (Math.abs(off[i]) <= 1e-6) ends.push(p);
+        else if (Math.abs(off[j]) > 1e-6 && off[i] * off[j] < 0) ends.push(add(p, scale(sub(at[j], p), off[i] / (off[i] - off[j]))));
+      });
+      return ends.length === 2 ? [ends.map((p) => spot(pose, axis.dir, pose.turns[f.block], p))] : [];
+    });
+    return { ...f, seams };
+  });
 }
 
 export function inside(points, u, v, margin = 0) {

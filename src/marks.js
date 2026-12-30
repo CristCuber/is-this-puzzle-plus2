@@ -1,6 +1,6 @@
 // What the person has marked so far. Every function returns a new state; nothing here draws.
 import { colourDistance, median } from './colour.js';
-import { axisOptions, follow, handlesOf, inside, outlines, startPose } from './pose.js';
+import { axisOptions, follow, handlesOf, inside, outlines, startPose, withSeams } from './pose.js';
 import { PUZZLES, axisOf, blocks } from './puzzles.js';
 import { solve } from './solve.js';
 import { len, rotate, sub } from './vec.js';
@@ -97,12 +97,21 @@ export function progress(m) {
 export function gapList(m) {
   return m.gaps.map((state, gap) => { const k = pairNumber(m, gap); return { gap, k, state, a: k + 1, b: k + 2 }; }).sort((a, b) => a.k - b.k);
 }
+/** One gap and nothing to match with an earlier photo: the side alone says which layer is off. */
+export const oneGap = (m) => m.gaps.length === 1 && !m.plan;
+/** What stays where it was: the part away from the gap that is off. */
+const stillTurn = (m, turns) => (axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0]);
+/** The outline as it starts, with the lines between the pieces, to compare with the real puzzle. */
+export function drawing(m) {
+  const still = stillTurn(m, m.pose.turns);
+  return withSeams(m.puzzle, axisId(m), cuts(m), m.pose).map((f) => ({ ...f, turned: Math.abs(m.pose.turns[f.block] - still) > 1e-9 }));
+}
 /** The outline with every layer drawn on its own, to choose the ones that are off. */
 export function layerOutlines(m) {
   const c = cuts(m), all = m.gaps.map((_, i) => i), blockOf = (layer) => c.filter((g) => g < layer).length;
   const turns = [...all, all.length].map((layer) => m.pose.turns[blockOf(layer)]);
-  const still = axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0];
-  return outlines(m.puzzle, axisId(m), all, { ...m.pose, turns }).map(({ block, ...f }) => ({ ...f, layer: block, turned: Math.abs(turns[block] - still) > 1e-9 }));
+  const still = stillTurn(m, turns);
+  return withSeams(m.puzzle, axisId(m), all, { ...m.pose, turns }).map(({ block, ...f }) => ({ ...f, layer: block, turned: Math.abs(turns[block] - still) > 1e-9 }));
 }
 export function layerLabels(m) {
   const n = m.gaps.length, { near } = axisOptions(m.puzzle)[m.option], ends = [axis(m).dir, axis(m).dir.map((x) => -x)], best = new Map();
