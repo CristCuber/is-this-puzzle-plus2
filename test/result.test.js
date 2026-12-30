@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PUZZLES } from '../src/puzzles.js';
+import { RULES } from '../src/rules.js';
+import * as M from '../src/marks.js';
+import * as R from '../src/result.js';
+import { dial } from '../src/dial.js';
+import { outlines } from '../src/pose.js';
+import { fitView, frameView, toScreen } from '../src/view.js';
+
+const W = 3000, H = 4000;
+const pinAll = (m) => M.handles(m).reduce((s, h) => M.drag(s, h.block, h.id, h.u, h.v), m);
+// one reading as readMarks() gives it: a list of pairs, k counted from the side seen first
+const pair = (k, angle, more = {}) => ({ k, angle, error: 1, seen: true, limit: 45, rule: '10f1', ...more });
+const eye = (k) => pair(k, 0, { error: 0, byEye: true }), unseen = (k) => pair(k, null, { error: null, seen: false });
+const sum = (...readings) => R.summarise(readings.map((pairs) => ({ pairs })));
+
+test('FR-008: all five results, with the possible outcomes and the Regulations behind them', () => {
+  const five = {
+    ok: [pair(0, 20), eye(1)], plus2: [pair(0, 52), eye(1)], dnf: [pair(0, 52), pair(1, 60)],
+    unsure: [pair(0, 46), eye(1)], unseen: [pair(0, 52), unseen(1)],
+  };
+  const possible = { ok: ['ok'], plus2: ['plus2'], dnf: ['dnf'], unsure: ['ok', 'plus2'], unseen: ['plus2', 'dnf'] };
+  const rules = { ok: ['10f1', '10e2'], plus2: ['10f1', '10e3'], dnf: ['10f1', '10e4'], unsure: ['10f1', '10e2', '10e3'], unseen: ['10f1', '10e3', '10e4'] };
+  for (const [kind, pairs] of Object.entries(five)) {
+    const s = sum(pairs);
+    assert.equal(s.kind, kind); assert.deepEqual(s.possible, possible[kind]); assert.deepEqual(s.rules, rules[kind]);
+  }
+  assert.deepEqual(RULES.outcomes, { ok: '10e2', plus2: '10e3', dnf: '10e4' });
+});
+test('each pair says what it is; the one that matters most comes first', () => {
+  const s = sum([eye(0), pair(1, 20), pair(2, 46), pair(3, 60), unseen(4)]);
+  assert.deepEqual(s.rows.map((r) => [r.k, r.state]), [[3, 'over'], [2, 'near'], [4, 'unseen'], [1, 'within'], [0, 'aligned']]);
+  assert.equal(sum([pair(0, 10), pair(1, 40)]).rows[0].k, 1);
+});
+test('the ± shown is the band the result was judged with, so "crosses the limit" is always true on screen', () => {
+  for (const [angle, error] of [[46, 1], [42.3, 1], [47.9, 2.95], [50, 6], [41.9, 1], [48.1, 1]]) {
+    const [row] = sum([pair(0, angle, { error })]).rows, crosses = row.angle - row.band <= 45 && row.angle + row.band > 45;
+    assert.equal(crosses, row.state === 'near', `${angle}`);
+    assert.ok(row.band >= 3);
+  }
+});
+test('FR-010: a second photo fills in what the first did not show', () => {
+  assert.equal(sum([pair(0, 52), unseen(1)], [unseen(0), eye(1)]).kind, 'plus2');
+  assert.equal(sum([pair(0, 52), unseen(1)], [unseen(0), pair(1, 60)]).kind, 'dnf');
+  assert.equal(sum([pair(0, 20), unseen(1)], [unseen(0), unseen(1)]).kind, 'unseen');
+});
+test('two measurements of one pair count together; the first is not thrown away', () => {
+  const [row] = sum([pair(0, 46, { error: 1 })], [pair(0, 48, { error: 1 })]).rows;
+  assert.ok(Math.abs(row.angle - 47) < 1e-9);
+  const [w] = sum([pair(0, 46, { error: 1 })], [pair(0, 49, { error: 2 })]).rows;
+  assert.ok(w.angle > 46 && w.angle < 47);
+});
+test('photos that disagree make the result unclear, never a clear one', () => {
+  assert.equal(sum([pair(0, 20)], [pair(0, 70)]).kind, 'unsure');
+});
+test('a measured angle is not overruled by "looks aligned" on another photo', () => {
+  assert.equal(sum([pair(0, 52)], [eye(0)]).kind, 'plus2');
+});
+test('nothing measured is refused, not judged', () => assert.throws(() => R.summarise([]), /pair/));
+
+test('readMarks numbers the pairs from the side in view', () => {
+  for (const id of ['333', 'minx', 'fto', 'skewb', 'sq1']) M.options(id).forEach((o, i) => {
+    const m = pinAll(M.setOption(M.newMarks(id), i)), r = R.readMarks(m, W, H);
+    assert.ok(r.ok, `${id} ${i}`);
+    assert.deepEqual(r.pairs.map((p) => p.k), m.gaps.map((_, k) => k));
+    assert.ok(Math.abs(r.pairs[0].angle - 20) < 0.3, `${id} ${i} ${r.pairs[0].angle}`);
+  });
+});
+test('readMarks passes on why points do not work', () => assert.equal(R.readMarks(M.newMarks('333'), W, H).problem, 'few-points'));
+
+test('what the next photo has to show', () => {
+  const first = M.newMarks('minx');
+  assert.deepEqual(R.nextPhoto(sum([pair(0, 50), unseen(1)]), first), { kind: 'a', flip: true, wanted: [1], known: [0] });
+  assert.deepEqual(R.nextPhoto(sum([pair(0, 10), pair(1, 46)]), M.newMarks('333')), { kind: 'a', flip: false, wanted: [1], known: [0] });
+});
+test('an added photo keeps the layer numbers of the first one', () => {
+  const plan = { kind: 'a', flip: true, wanted: [1], known: [0] }, m = M.newMarks('minx', plan);
+  const list = M.gapList(m);
+  assert.deepEqual(list.map((g) => [g.k, g.a, g.b, g.state]), [[0, 1, 2, 'hidden'], [1, 2, 3, 'turned']]);
+  assert.ok(M.layerLabels(m).some((l) => l.n === 3));
+  const r = R.readMarks(pinAll(m), W, H);
+  assert.deepEqual(r.pairs.map((p) => p.seen), [false, true]);
+  const s = M.swapNumbers(m);
+  assert.equal(s.flip, false); assert.equal(M.gapList(s).find((g) => g.state === 'turned').k, 1);
+});
+test('an added photo only offers axes with the same limit', () => {
+  assert.deepEqual(M.sides(M.newMarks('sq1', { kind: 'slash', flip: false, wanted: [0], known: [] })).map((i) => M.options('sq1')[i].axis), ['slash0', 'slash0']);
+  assert.equal(M.sides(M.newMarks('sq1')).length, 3);
+  assert.equal(M.newMarks('sq1', { kind: 'slash', flip: false, wanted: [0], known: [] }).option, M.sides(M.newMarks('sq1', { kind: 'slash', flip: false, wanted: [0], known: [] }))[0]);
+});
+test('an added photo may show that a layer is aligned, with nothing to mark', () => {
+  const m0 = M.newMarks('minx', { kind: 'a', flip: true, wanted: [1], known: [0] }), gap = M.gapList(m0).find((g) => g.k === 1).gap;
+  const m = M.setGap(m0, gap, 'aligned');
+  assert.equal(M.canMark(m), false); assert.equal(M.saysEnough(m), true);
+  assert.deepEqual(R.readMarks(m, W, H).pairs.map((p) => [p.seen, !!p.byEye]), [[false, false], [true, true]]);
+  assert.equal(M.saysEnough(M.setGap(M.newMarks('333'), 0, 'aligned')), false);
+});
+
+test('layers have names only where they are true: a puzzle on the table with 2 or 3 layers', () => {
+  assert.deepEqual(R.layerNames(M.newMarks('333')), ['top', 'middle', 'bottom']);
+  assert.deepEqual(R.layerNames(M.newMarks('222')), ['top', 'bottom']);
+  assert.equal(R.layerNames(M.newMarks('555')), null);
+  assert.equal(R.layerNames(M.setOption(M.newMarks('333'), 1)), null);
+});
+
+test('FR-009: the dial starts at the matching side of one layer and the needle ends at the other', () => {
+  const near = (a, b, msg) => assert.ok(Math.hypot(a.u - b.u, a.v - b.v) < 0.002, msg);
+  for (const id of Object.keys(PUZZLES)) M.options(id).forEach((o, i) => {
+    const m = pinAll(M.setOption(M.newMarks(id), i)), gap = m.gaps.indexOf('turned'), name = `${id} ${o.axis} ${i}`;
+    const d = dial(m, gap);
+    // turn the near part back by the measured angle: its side must then lie on the zero line
+    const c = m.gaps.flatMap((g, x) => (g === 'aligned' ? [] : [x])).indexOf(gap), nearPart = o.near ? c : c + 1, farPart = o.near ? c + 1 : c;
+    const back = { ...m, pose: { ...m.pose, turns: m.pose.turns.map((t, x) => (x === nearPart ? m.pose.turns[farPart] : t)) } };
+    near(dial(back, gap, d.face).at(d.inner, 0), d.at(d.inner, 0), `${name} zero`);
+    const turned = { ...m, pose: { ...m.pose, turns: m.pose.turns.map((t, x) => (x === farPart ? m.pose.turns[nearPart] : t)) } };
+    near(dial(turned, gap, d.face).at(d.inner, 0), d.at(d.inner, 20), `${name} needle`);
+    // the ring goes around the puzzle
+    assert.ok(d.outer > d.inner, name);
+  });
+});
+test('the needle of a 3x3 runs over the middle of the edge of its own face', () => {
+  const m = pinAll(M.newMarks('333')), d = dial(m, 0), tip = d.at(1, 20);
+  const top = outlines('333', 'a2', [0], m.pose).filter((f) => f.block === 0 && f.face !== null && f.face !== 4);
+  const off = Math.min(...top.map((f) => { const e = f.points.filter((q) => q.id.includes('f4')), [a, b] = e; return Math.abs((b.u - a.u) * (tip.v - a.v) - (b.v - a.v) * (tip.u - a.u)) / Math.hypot(b.u - a.u, b.v - a.v); }));
+  assert.ok(off < 0.001, `${off}`);
+});
+test('real photos: dial and result agree with the true angle', () => {
+  const { width, height, photos } = JSON.parse(readFileSync(new URL('./real-photos.json', import.meta.url)));
+  for (const { photo, truth, points } of photos) {
+    let m = M.newMarks('333'); const long = Math.max(width, height);
+    for (const p of points) m = M.drag(m, p.block, p.id, (p.x - width / 2) / long, (p.y - height / 2) / long);
+    const r = R.readMarks(m, width, height); assert.ok(r.ok, photo);
+    const s = R.summarise([r]), over = truth > 45;
+    assert.ok(Math.abs(s.rows[0].angle - truth) < 3, photo);
+    assert.ok(s.possible.includes(over ? 'plus2' : 'ok'), `${photo} ${s.possible}`);
+    const drawn = dial(m, 0).turn;
+    assert.ok(Math.abs(Math.abs(drawn) - s.rows[0].angle) < 1.5, `${photo}: outline at ${drawn}, measured ${s.rows[0].angle}`);
+  }
+});
+
+test('the photo is framed around the dial, inside the part of the stage that is free', () => {
+  const photo = { w: 3000, h: 4000 }, stage = { w: 390, h: 520 }, box = { l: 900, t: 1200, r: 2100, b: 2300 }, free = { l: 12, t: 70, r: 378, b: 430 };
+  const v = frameView(photo, stage, box, free), [l, t] = toScreen(v, box.l, box.t), [r, b] = toScreen(v, box.r, box.b);
+  assert.ok(l >= 11 && t >= 69 && r <= 379 && b <= 431, `${[l, t, r, b]}`);
+  assert.ok(v.scale <= fitView(photo, stage).scale * 4 + 1e-9);
+  const big = frameView(photo, stage, { l: 0, t: 0, r: 3000, b: 4000 }, free);
+  // a dial larger than the photo is still shown whole
+  const over = frameView(photo, stage, { l: -900, t: 0, r: 3900, b: 4000 }, free), [x0] = toScreen(over, -900, 0), [x1] = toScreen(over, 3900, 0);
+  assert.ok(x0 >= 11 && x1 <= 379, `${x0} ${x1}`); assert.ok(big.scale > 0);
+});

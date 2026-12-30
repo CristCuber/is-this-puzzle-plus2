@@ -1,0 +1,10 @@
+# This repository is public. Only what is named here goes in; anything else in the folder stays on the computer.
+/*
+!/.gitignore
+!/.github/
+!/package.json
+!/serve.mjs
+!/stamp.mjs
+!/src/
+!/test/
+.DS_Store

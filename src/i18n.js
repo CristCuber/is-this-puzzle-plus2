@@ -1,0 +1,73 @@
+export const TEXT = {
+  th: {
+    'lang.switch': 'Switch to English',
+    'start.warning': 'ไม่ใช่แอปของ WCA', 'start.detail': 'ใช้เป็นเครื่องมือช่วยเท่านั้น ผลจากแอปนี้ไม่ได้ถูก\u2060ต้อง 100% กรรมการเป็นผู้ตัดสิน', 'start.go': 'เข้าใจแล้ว เริ่มวัด',
+    'pick.title': 'เลือก puzzle', 'pick.back': 'กลับ',
+    'shoot.change': 'เปลี่ยน puzzle', 'shoot.hint': 'ให้เห็นด้านบน และด้านสีเดียวกันของทุกชั้น', 'shoot.choose': 'เลือกภาพ', 'shoot.take': 'ถ่ายภาพ', 'shoot.opening': 'กำลังเปิดกล้อง',
+    'shoot.denied': 'ยังไม่ได้อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือกดถ่ายภาพเพื่อใช้แอปกล้องของเครื่อง',
+    'shoot.unsupported': 'หน้านี้เปิดกล้องสดไม่ได้ กดถ่ายภาพเพื่อใช้แอปกล้องของเครื่อง หรือเลือกภาพที่มีอยู่',
+    'shoot.missing': 'ไม่พบกล้องหลัง เลือกภาพที่มีอยู่แทนได้', 'shoot.busy': 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องแล้วลองใหม่ หรือเลือกภาพที่มีอยู่',
+    'shoot.unreadable': 'เปิดไฟล์นี้เป็นภาพไม่ได้ ลองเลือกภาพอื่น',
+    'layer.title': 'ชั้นไหนเบี้ยว', 'layer.hint': 'กดลูกศรจนชั้นที่บิดในเส้นร่างตรงกับลูกจริง', 'layer.before': 'ด้านก่อนหน้า', 'layer.after': 'ด้านถัดไป', 'layer.side': 'ด้าน {n} จาก {all}',
+    'layer.gap': 'ชั้น {a} กับ {b}', 'layer.turned': 'เบี้ยว', 'layer.aligned': 'ตรง', 'layer.hidden': 'มองไม่เห็น', 'layer.none': 'เลือกอย่างน้อยหนึ่งคู่ที่เบี้ยว', 'layer.next': 'วางจุด', 'layer.again': 'ถ่ายใหม่',
+    'mark.title': 'ลากจุดไปที่มุมของลูก', 'mark.left': 'เหลืออีก {n} จุด', 'mark.part': 'ส่วนที่ {part}: {done} จุด', 'mark.tip': 'ส่วนละอย่างน้อย 3 จุด ลากช้าเพื่อขยับละเอียด กางสองนิ้วเพื่อซูม', 'mark.point': 'จุดส่วนที่ {part} จุดที่ {n}', 'mark.placed': 'วางแล้ว', 'mark.free': 'ยังไม่ได้วาง',
+    'mark.reset': 'เริ่มใหม่', 'mark.layer': 'เปลี่ยนชั้น', 'mark.next': 'ตรวจสี', 'mark.measure': 'วัดมุม', 'mark.few': 'จุดยังไม่พอ วางเพิ่มอีก', 'mark.bad': 'จุดไม่เข้ากับรูปทรงของลูก ตรวจจุดสีแดงก่อน',
+    'colour.title': 'สองด้านนี้สีเดียวกันไหม', 'colour.top': 'ชั้นบน', 'colour.lower': 'ชั้นล่าง', 'colour.above': 'ด้านหนึ่งของรอย', 'colour.below': 'อีกด้านของรอย', 'colour.wrong': 'สีไม่คู่กัน', 'colour.right': 'ถูกแล้ว วัดมุม', 'colour.next': 'ถูกแล้ว รอยถัดไป', 'colour.back': 'แก้จุด', 'colour.unseen': 'ภาพนี้ไม่เห็นด้านที่ตรงกันของทั้งสองชั้น กด "สีไม่คู่กัน" เพื่อลองคู่อื่น หรือถ่ายใหม่', 'colour.gap': 'รอยที่ {n} จาก {all}',
+    'colour.red': 'แดง', 'colour.orange': 'ส้ม', 'colour.yellow': 'เหลือง', 'colour.green': 'เขียว', 'colour.blue': 'น้ำเงิน', 'colour.white': 'ขาว', 'colour.purple': 'ม่วง', 'colour.unknown': 'ดูจากภาพ',
+    'layer.swap': 'สลับเลขชั้น', 'layer.first': 'ภาพแรก', 'layer.same': 'เลขชั้นต้องตรงกับภาพแรก', 'layer.result': 'ดูผล',
+    'add.show': 'ถ่ายให้เห็น: {pairs}', 'add.how': 'เดินไปถ่ายอีกมุม อย่าแตะลูก', 'add.back': 'กลับไปผล',
+    'name.top': 'ชั้นบน', 'name.middle': 'ชั้นกลาง', 'name.bottom': 'ชั้นล่าง', 'name.pair': '{a} กับ {b}',
+    'result.ok': 'ไม่เกินเกณฑ์', 'result.plus2': '+2', 'result.dnf': 'DNF', 'result.unsure': 'ก้ำกึ่ง', 'result.unseen': 'เห็นไม่ครบ',
+    'result.none': 'ไม่มีโทษ', 'result.none.inline': 'ไม่มีโทษ', 'result.or': 'หรือ', 'result.may': 'ยังเป็นไปได้: {list}',
+    'row.over': '{pair} เกินเกณฑ์ {limit}°', 'row.near': '{pair} คร่อมเกณฑ์ {limit}°', 'row.within': '{pair} ไม่เกิน {limit}°', 'row.aligned': '{pair} เห็นว่าตรง', 'row.unseen': '{pair} ยังไม่เห็น', 'row.others': 'อีก {n} คู่เห็นว่าตรง',
+    'result.cross': 'ถ่ายเพิ่มจากอีกมุม หรือดูจากลูกจริง', 'result.missing': 'ถ่ายเพิ่มให้เห็นครบก่อน จึงจะบอกผลได้', 'result.rules': 'กฎ {rules} ฉบับ {date}',
+    'result.note': 'ไม่ใช่แอปของ WCA ผลผิดได้ กรรมการเป็นผู้ตัดสิน', 'result.points': 'ดูจุดที่วัด', 'result.new': 'วัดลูกใหม่', 'result.more': 'ถ่ายเพิ่ม', 'result.pick': 'แสดงบนภาพ',
+    'points.title': 'จุดที่ใช้วัด', 'points.photo': 'ภาพที่ {n} จาก {all}', 'points.edit': 'แก้จุด', 'points.back': 'กลับไปผล', 'points.before': 'ก่อนหน้า', 'points.after': 'ถัดไป', 'points.how': 'เส้นขาวเริ่มที่ด้านที่สีตรงกัน เข็มชี้มุมที่วัดได้',
+  },
+  en: {
+    'lang.switch': 'Switch to Thai',
+    'start.warning': 'Not a WCA app', 'start.detail': 'Use it only as an aid. Results are not 100% accurate. The judge decides.', 'start.go': 'I understand, start',
+    'pick.title': 'Choose puzzle', 'pick.back': 'Back',
+    'shoot.change': 'Change puzzle', 'shoot.hint': 'Show the top and one colour on every layer', 'shoot.choose': 'Choose photo', 'shoot.take': 'Take photo', 'shoot.opening': 'Opening the camera',
+    'shoot.denied': 'The camera is not allowed yet. Allow it for this site in your browser settings, or tap Take photo to use the phone’s camera app.',
+    'shoot.unsupported': 'The live camera cannot open here. Tap Take photo to use the phone’s camera app, or choose a photo.',
+    'shoot.missing': 'No rear camera found. You can choose a photo instead.', 'shoot.busy': 'The camera did not open. Close other apps that use it and try again, or choose a photo.',
+    'shoot.unreadable': 'This file could not be opened as a photo. Try another one.',
+    'layer.title': 'Which layer is off?', 'layer.hint': 'Use the arrows until the turned layer in the outline is the one on the puzzle', 'layer.before': 'Previous side', 'layer.after': 'Next side', 'layer.side': 'Side {n} of {all}',
+    'layer.gap': 'Layers {a} and {b}', 'layer.turned': 'Off', 'layer.aligned': 'Aligned', 'layer.hidden': 'Can’t see', 'layer.none': 'Choose at least one pair that is off', 'layer.next': 'Place points', 'layer.again': 'Retake',
+    'mark.title': 'Drag points onto the corners', 'mark.left': '{n} more to place', 'mark.part': 'Part {part}: {done} placed', 'mark.tip': 'At least 3 on each part. Drag slowly for fine steps, pinch to zoom.', 'mark.point': 'Part {part}, point {n}', 'mark.placed': 'placed', 'mark.free': 'not placed yet',
+    'mark.reset': 'Start over', 'mark.layer': 'Change layer', 'mark.next': 'Check colours', 'mark.measure': 'Measure', 'mark.few': 'Not enough points yet. Place some more.', 'mark.bad': 'The points do not fit the shape of the puzzle. Check the red one first.',
+    'colour.title': 'Are these two the same colour?', 'colour.top': 'Top layer', 'colour.lower': 'Lower layers', 'colour.above': 'One side of the gap', 'colour.below': 'Other side of the gap', 'colour.wrong': 'Colours don’t match', 'colour.right': 'Correct, measure', 'colour.next': 'Correct, next gap', 'colour.back': 'Edit points', 'colour.unseen': 'This photo does not show the matching side on both layers. Tap “Colours don’t match” to try another pair, or retake.', 'colour.gap': 'Gap {n} of {all}',
+    'colour.red': 'Red', 'colour.orange': 'Orange', 'colour.yellow': 'Yellow', 'colour.green': 'Green', 'colour.blue': 'Blue', 'colour.white': 'White', 'colour.purple': 'Purple', 'colour.unknown': 'See photo',
+    'layer.swap': 'Swap layer numbers', 'layer.first': 'First photo', 'layer.same': 'Layer numbers must match the first photo', 'layer.result': 'Show result',
+    'add.show': 'Show: {pairs}', 'add.how': 'Walk around for another angle. Do not touch the puzzle.', 'add.back': 'Back to result',
+    'name.top': 'top', 'name.middle': 'middle', 'name.bottom': 'bottom', 'name.pair': '{a} and {b} layers',
+    'result.ok': 'Within limit', 'result.plus2': '+2', 'result.dnf': 'DNF', 'result.unsure': 'Unclear', 'result.unseen': 'Not all seen',
+    'result.none': 'No penalty', 'result.none.inline': 'no penalty', 'result.or': 'or', 'result.may': 'Still possible: {list}',
+    'row.over': '{pair}: over the {limit}° limit', 'row.near': '{pair}: crosses the {limit}° limit', 'row.within': '{pair}: within {limit}°', 'row.aligned': '{pair}: look aligned', 'row.unseen': '{pair}: not seen yet', 'row.others': '{n} more pairs look aligned',
+    'result.cross': 'Add a photo, or check the real puzzle', 'result.missing': 'Add a photo of the rest to get a result', 'result.rules': 'Regulations {rules} ({date})',
+    'result.note': 'Not a WCA app. Can be wrong. The judge decides.', 'result.points': 'Show points', 'result.new': 'New puzzle', 'result.more': 'Add a photo', 'result.pick': 'Show on the photo',
+    'points.title': 'Points measured', 'points.photo': 'Photo {n} of {all}', 'points.edit': 'Edit points', 'points.back': 'Back to result', 'points.before': 'Previous', 'points.after': 'Next', 'points.how': 'The white line starts at the matching colour. The needle shows the measured angle.',
+  },
+};
+export function translate(lang, key, values = {}) {
+  const s = TEXT[lang][key];
+  if (s === undefined) throw new RangeError(`No text ${key}`);
+  return s.replace(/\{(\w+)\}/g, (_, k) => values[k]);
+}
+export function firstLanguage(saved, wanted) {
+  if (saved in TEXT) return saved;
+  return (wanted ?? []).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l in TEXT) ?? 'en';
+}
+
+/** "Top and middle layers", or "Layers 4 and 5" where the layers have no names. k: see marks.js. */
+export function pairText(lang, k, names) {
+  if (!names) return translate(lang, 'layer.gap', { a: k + 1, b: k + 2 });
+  const s = translate(lang, 'name.pair', { a: translate(lang, `name.${names[k]}`), b: translate(lang, `name.${names[k + 1]}`) });
+  return s[0].toUpperCase() + s.slice(1);
+}
+export function outcomesText(lang, list) {
+  const words = list.map((o) => translate(lang, o === 'ok' ? 'result.none.inline' : `result.${o}`)), or = ` ${translate(lang, 'result.or')} `;
+  return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + or + words.at(-1);
+}
+export const dateText = (lang, iso) => new Intl.DateTimeFormat(lang === 'th' ? 'th-TH-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: lang === 'th' ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' }).formatToParts(new Date(iso)).filter((p) => p.type !== 'era').map((p) => p.value).join('').trim();

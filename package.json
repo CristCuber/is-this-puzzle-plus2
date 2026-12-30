@@ -1,0 +1,11 @@
+{
+  "name": "wca-misalignment-checker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "stamp": "node stamp.mjs",
+    "start": "node serve.mjs",
+    "start:lan": "node serve.mjs --lan"
+  }
+}
