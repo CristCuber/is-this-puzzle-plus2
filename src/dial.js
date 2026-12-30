@@ -1,6 +1,6 @@
 // The protractor on the photo: it lies flat on the part nearest to the camera, its zero line
 // goes to a side of the far part, and the needle to the same side of the near part.
-import { colourSpots, axis, cuts, firstIsNear, options, outline } from './marks.js';
+import { colourSpots, axis, cuts, firstIsNear, options, outline, spins } from './marks.js';
 import { spot } from './pose.js';
 import { PUZZLES, blocks } from './puzzles.js';
 import { add, dot, len, rotate, scale, sub } from './vec.js';
@@ -29,7 +29,7 @@ const across = (v, dir) => sub(v, scale(dir, dot(v, dir)));
 function facing(m, gap) {
   const seen = colourSpots(m, gap);
   if (seen) return seen.face;
-  const { dir } = axis(m), { eye } = options(m.puzzle)[m.option];
+  const { dir } = axis(m), eye = spins(m) ? scale(m.pose.fwd, -1) : options(m.puzzle)[m.option].eye;
   const worth = PUZZLES[m.puzzle].faces.map(({ n }) => { const s = across(n, dir), l = len(s); return l < 0.1 ? -Infinity : dot(s, eye) / l; });
   return worth.indexOf(Math.max(...worth));
 }
@@ -44,7 +44,7 @@ export function isFlat(d) {
 /** A straight scale instead; places run from 0 at its left end to 1 at its right end. */
 export function bar({ limit, angle, off }) {
   const max = angle + off > 2 * limit ? 180 : 2 * limit, place = (a) => Math.min(Math.max(a / max, 0), 1), needle = [place(angle - off), place(angle + off)];
-  const ticks = Array.from({ length: 13 }, (_, i) => i * (max > 90 ? 30 : 15)).filter((n) => n <= max).map((n) => ({ n, x: n / max }));
+  const ticks = Array.from({ length: 13 }, (_, i) => i * (max > 90 ? 30 : 15)).filter((n) => n <= max && (max < 180 || n !== 150)).map((n) => ({ n, x: n / max }));
   return { max, limit: limit / max, needle, ticks: ticks.filter(({ x }) => Math.abs(x - limit / max) >= 0.06 && (x < needle[0] - 0.03 || x > needle[1] + 0.03)) };
 }
 /** The outer side whose directions are compared, on the part before the gap and on the one after it. */

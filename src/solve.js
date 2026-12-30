@@ -13,19 +13,26 @@ const BAD_FIT = 0.1;       // above this the marks do not belong to this shape; 
 const HIDDEN_FACE = -0.25; // a face may look slightly turned away because of marking errors
 const TURN = 2 * Math.PI;
 
-export function solve({ puzzle, axis: axisId, gaps, points, hidden = [], width, height }) {
-  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps);
-  const long = Math.max(width, height);
+export function solve(o) {
+  const { puzzle, gaps, hidden = [], width, height } = o, { problem, marks } = read(o), { axis } = problem, long = Math.max(width, height);
+  const first = fit(problem, marks);
+  if (!first) return { ok: false, problem: 'few-points' };
+  if (first.rms > BAD_FIT || !first.plausible) return { ok: false, problem: 'bad-fit', worst: worstMark(problem, marks) };
+  return { ok: true, rms: first.rms * first.unit * long, pairs: pairsOf(problem, axis, gaps, hidden, first) };
+}
+/** How badly the points fit the puzzle, in puzzle units; Infinity when they cannot belong to it. */
+export function misfit(o) {
+  const { problem, marks } = read(o), r = fit(problem, marks);
+  return r?.plausible ? r.rms : Infinity;
+}
+function read({ puzzle, axis: axisId, gaps, points, width, height }) {
+  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps), long = Math.max(width, height);
   const marks = points.map((p) => {
     const corner = parts[p.block]?.points.find((q) => q.id === p.id);
     if (!corner) throw new RangeError(`${puzzle} has no point ${p.block} ${p.id}`);
     return { ...p, corner, u: (p.x - width / 2) / long, v: (p.y - height / 2) / long };
   });
-  const problem = { puzzle, axis };
-  const first = fit(problem, marks);
-  if (!first) return { ok: false, problem: 'few-points' };
-  if (first.rms > BAD_FIT || !first.plausible) return { ok: false, problem: 'bad-fit', worst: worstMark(problem, marks) };
-  return { ok: true, rms: first.rms * first.unit * long, pairs: pairsOf(problem, axis, gaps, hidden, first) };
+  return { problem: { puzzle, axis }, marks };
 }
 
 function pairsOf({ puzzle }, axis, gaps, hidden, found) {

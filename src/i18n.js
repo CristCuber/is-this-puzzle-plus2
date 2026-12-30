@@ -3,14 +3,14 @@ export const TEXT = {
     'lang.switch': 'Switch to English',
     'start.warning': 'ไม่ใช่แอปของ WCA', 'start.detail': 'ใช้เป็นเครื่องมือช่วยเท่านั้น ผลจากแอปนี้ไม่ได้ถูก\u2060ต้อง 100% กรรมการเป็นผู้ตัดสิน', 'start.go': 'เข้าใจแล้ว เริ่มวัด',
     'pick.title': 'เลือก puzzle', 'pick.back': 'กลับ',
-    'shoot.change': 'เปลี่ยน puzzle', 'shoot.hint': 'กดลูกศรให้บิดเหมือนลูกจริง แล้วถ่ายจากมุมนั้น', 'shoot.circle': 'ให้ลูกพอดีวง เห็นสีเดียวกันบนทั้งสองส่วน', 'shoot.choose': 'เลือกภาพ', 'shoot.take': 'ถ่ายภาพ', 'shoot.opening': 'กำลังเปิดกล้อง',
+    'shoot.change': 'เปลี่ยน puzzle', 'shoot.hint': 'กดลูกศรให้บิดเหมือนลูกจริง แล้วถ่ายจากมุมนั้น', 'shoot.circle': 'ให้ลูกพอดีวง เห็นสีเดียวกันบนทั้งสองส่วน', 'shoot.halves': 'ให้ลูกพอดีวง เห็นทั้งสองครึ่ง', 'shoot.choose': 'เลือกภาพ', 'shoot.take': 'ถ่ายภาพ', 'shoot.opening': 'กำลังเปิดกล้อง',
     'shoot.denied': 'ยังไม่ได้อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือกดถ่ายภาพเพื่อใช้แอปกล้องของเครื่อง',
     'shoot.unsupported': 'หน้านี้เปิดกล้องสดไม่ได้ กดถ่ายภาพเพื่อใช้แอปกล้องของเครื่อง หรือเลือกภาพที่มีอยู่',
     'shoot.missing': 'ไม่พบกล้องหลัง เลือกภาพที่มีอยู่แทนได้', 'shoot.busy': 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องแล้วลองใหม่ หรือเลือกภาพที่มีอยู่',
     'shoot.unreadable': 'เปิดไฟล์นี้เป็นภาพไม่ได้ ลองเลือกภาพอื่น',
-    'layer.title': 'ชั้นไหนเบี้ยว', 'layer.hint': 'กดลูกศรจนชั้นที่บิดในเส้นร่างตรงกับลูกจริง', 'layer.before': 'ด้านก่อนหน้า', 'layer.after': 'ด้านถัดไป', 'layer.side': 'ด้าน {n} จาก {all}',
+    'layer.title': 'ชั้นไหนเบี้ยว', 'layer.hint': 'กดลูกศรจนชั้นที่บิดในเส้นร่างตรงกับลูกจริง', 'layer.before': 'ด้านก่อนหน้า', 'layer.after': 'ด้านถัดไป', 'layer.side': 'ด้าน {n} จาก {all}', 'side.ud': 'ชั้นบน/ล่าง', 'side.slash': 'แนว /',
     'layer.gap': 'ชั้น {a} กับ {b}', 'layer.turned': 'เบี้ยว', 'layer.aligned': 'ตรง', 'layer.hidden': 'มองไม่เห็น', 'layer.none': 'เลือกอย่างน้อยหนึ่งคู่ที่เบี้ยว', 'layer.next': 'วางจุด', 'layer.again': 'ถ่ายใหม่',
-    'turn.title': 'หมุนเส้นร่างให้ตรงกับลูก', 'turn.hint': 'ปัดเพื่อหมุน ใช้สองนิ้วเลื่อนหรือซูมภาพ ถ้าไม่มีมุมไหนตรง ลองบิดอีกทิศ', 'turn.left': 'บิดซ้าย', 'turn.right': 'บิดขวา', 'turn.slider': 'หมุนเส้นร่าง', 'mark.turn': 'หมุนเส้นร่าง',
+    'turn.title': 'หมุนเส้นร่างให้ตรงกับลูก', 'turn.hint': 'ปัดเพื่อหมุน ใช้สองนิ้วเลื่อนหรือซูมภาพ ถ้าไม่มีมุมไหนตรง ลองบิดอีกทิศ', 'turn.left': 'บิดซ้าย', 'turn.right': 'บิดขวา', 'turn.slider': 'หมุนเส้นร่าง', 'turn.slide': 'ปัดเพื่อหมุน เลื่อนแถบให้บิดเท่าลูก ถ้ารอยตัดอยู่คนละฝั่งกดพลิกโครง ใช้สองนิ้วเลื่อนหรือซูมภาพ', 'turn.over': 'พลิกโครง', 'turn.twist': 'บิดมากแค่ไหน', 'mark.turn': 'หมุนเส้นร่าง',
     'mark.title': 'ลากจุดไปที่มุมของลูก', 'mark.left': 'เหลืออีก {n} จุด', 'mark.part': 'ส่วนที่ {part}: {done} จุด', 'mark.tip': 'ส่วนละอย่างน้อย 3 จุด ลากช้าเพื่อขยับละเอียด กางสองนิ้วเพื่อซูม', 'mark.point': 'จุดส่วนที่ {part} จุดที่ {n}', 'mark.placed': 'วางแล้ว', 'mark.free': 'ยังไม่ได้วาง',
     'mark.reset': 'เริ่มใหม่', 'mark.layer': 'เปลี่ยนชั้น', 'mark.next': 'ตรวจสี', 'mark.measure': 'วัดมุม', 'mark.few': 'จุดยังไม่พอ วางเพิ่มอีก', 'mark.bad': 'จุดไม่เข้ากับรูปทรงของลูก ตรวจจุดสีแดงก่อน', 'mark.badall': 'จุดไม่เข้ากับรูปทรงของลูก ขยายภาพแล้วตรวจทุกจุด',
     'colour.title': 'สองด้านนี้สีเดียวกันไหม', 'colour.top': 'ชั้นบน', 'colour.lower': 'ชั้นล่าง', 'colour.above': 'ด้านหนึ่งของรอย', 'colour.below': 'อีกด้านของรอย', 'colour.wrong': 'สีไม่คู่กัน', 'colour.right': 'ถูกแล้ว วัดมุม', 'colour.next': 'ถูกแล้ว รอยถัดไป', 'colour.back': 'แก้จุด', 'colour.unseen': 'ภาพนี้ไม่เห็นด้านที่ตรงกันของทั้งสองชั้น กด "สีไม่คู่กัน" เพื่อลองคู่อื่น หรือถ่ายใหม่', 'colour.gap': 'รอยที่ {n} จาก {all}',
@@ -29,14 +29,14 @@ export const TEXT = {
     'lang.switch': 'Switch to Thai',
     'start.warning': 'Not a WCA app', 'start.detail': 'Use it only as an aid. Results are not 100% accurate. The judge decides.', 'start.go': 'I understand, start',
     'pick.title': 'Choose puzzle', 'pick.back': 'Back',
-    'shoot.change': 'Change puzzle', 'shoot.hint': 'Match the twist, then shoot from that angle', 'shoot.circle': 'Fill the circle, one colour seen on both parts', 'shoot.choose': 'Choose photo', 'shoot.take': 'Take photo', 'shoot.opening': 'Opening the camera',
+    'shoot.change': 'Change puzzle', 'shoot.hint': 'Match the twist, then shoot from that angle', 'shoot.circle': 'Fill the circle, one colour seen on both parts', 'shoot.halves': 'Fill the circle, both halves in view', 'shoot.choose': 'Choose photo', 'shoot.take': 'Take photo', 'shoot.opening': 'Opening the camera',
     'shoot.denied': 'The camera is not allowed yet. Allow it for this site in your browser settings, or tap Take photo to use the phone’s camera app.',
     'shoot.unsupported': 'The live camera cannot open here. Tap Take photo to use the phone’s camera app, or choose a photo.',
     'shoot.missing': 'No rear camera found. You can choose a photo instead.', 'shoot.busy': 'The camera did not open. Close other apps that use it and try again, or choose a photo.',
     'shoot.unreadable': 'This file could not be opened as a photo. Try another one.',
-    'layer.title': 'Which layer is off?', 'layer.hint': 'Use the arrows until the turned layer in the outline is the one on the puzzle', 'layer.before': 'Previous side', 'layer.after': 'Next side', 'layer.side': 'Side {n} of {all}',
+    'layer.title': 'Which layer is off?', 'layer.hint': 'Use the arrows until the turned layer in the outline is the one on the puzzle', 'layer.before': 'Previous side', 'layer.after': 'Next side', 'layer.side': 'Side {n} of {all}', 'side.ud': 'Top or bottom layer', 'side.slash': 'Slash /',
     'layer.gap': 'Layers {a} and {b}', 'layer.turned': 'Off', 'layer.aligned': 'Aligned', 'layer.hidden': 'Can’t see', 'layer.none': 'Choose at least one pair that is off', 'layer.next': 'Place points', 'layer.again': 'Retake',
-    'turn.title': 'Turn the outline to match', 'turn.hint': 'Swipe to turn it. Two fingers move or zoom the photo. If no angle fits, try the other twist.', 'turn.left': 'Twist left', 'turn.right': 'Twist right', 'turn.slider': 'Turn the outline', 'mark.turn': 'Turn outline',
+    'turn.title': 'Turn the outline to match', 'turn.hint': 'Swipe to turn it. Two fingers move or zoom the photo. If no angle fits, try the other twist.', 'turn.left': 'Twist left', 'turn.right': 'Twist right', 'turn.slider': 'Turn the outline', 'turn.slide': 'Swipe to turn it, slide to twist it. If the slash is on the wrong side, flip it. Two fingers move or zoom the photo.', 'turn.over': 'Flip outline', 'turn.twist': 'How far twisted', 'mark.turn': 'Turn outline',
     'mark.title': 'Drag points onto the corners', 'mark.left': '{n} more to place', 'mark.part': 'Part {part}: {done} placed', 'mark.tip': 'At least 3 on each part. Drag slowly for fine steps, pinch to zoom.', 'mark.point': 'Part {part}, point {n}', 'mark.placed': 'placed', 'mark.free': 'not placed yet',
     'mark.reset': 'Start over', 'mark.layer': 'Change layer', 'mark.next': 'Check colours', 'mark.measure': 'Measure', 'mark.few': 'Not enough points yet. Place some more.', 'mark.bad': 'The points do not fit the shape of the puzzle. Check the red one first.', 'mark.badall': 'The points do not fit the shape of the puzzle. Zoom in and check them all.',
     'colour.title': 'Are these two the same colour?', 'colour.top': 'Top layer', 'colour.lower': 'Lower layers', 'colour.above': 'One side of the gap', 'colour.below': 'Other side of the gap', 'colour.wrong': 'Colours don’t match', 'colour.right': 'Correct, measure', 'colour.next': 'Correct, next gap', 'colour.back': 'Edit points', 'colour.unseen': 'This photo does not show the matching side on both layers. Tap “Colours don’t match” to try another pair, or retake.', 'colour.gap': 'Gap {n} of {all}',
@@ -63,7 +63,9 @@ export function firstLanguage(saved, wanted) {
 }
 
 /** "Top and middle layers", or "Layers 4 and 5" where the layers have no names. k: see marks.js. */
+/** names: from layer 1 on, 'slash' for the two halves of a Square-1, or nothing where only numbers are true. */
 export function pairText(lang, k, names) {
+  if (names === 'slash') return translate(lang, 'side.slash');
   if (!names) return translate(lang, 'layer.gap', { a: k + 1, b: k + 2 });
   const s = translate(lang, 'name.pair', { a: translate(lang, `name.${names[k]}`), b: translate(lang, `name.${names[k + 1]}`) });
   return s[0].toUpperCase() + s.slice(1);

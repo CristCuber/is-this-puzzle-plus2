@@ -1,7 +1,7 @@
 // Keeps the whole app on the phone, so that it opens with no connection. Photos never pass through here.
 // VERSION and FILES are filled in by `npm run stamp`: run it after every change in src/.
 // The phone notices a changed VERSION on a visit, saves the new files, and shows them the next time the app opens.
-const VERSION = '149c15dd942c';
+const VERSION = 'be2a2dff3963';
 const FILES = ['app.js', 'camera.js', 'colour.js', 'dial.js', 'fit.js', 'fonts/k2d-latin-500.woff2', 'fonts/k2d-latin-600.woff2', 'fonts/k2d-latin-700.woff2', 'fonts/k2d-latin-800.woff2', 'fonts/k2d-thai-500.woff2', 'fonts/k2d-thai-600.woff2', 'fonts/k2d-thai-700.woff2', 'fonts/k2d-thai-800.woff2', 'i18n.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', './', 'manifest.webmanifest', 'marks.js', 'pose.js', 'puzzles.js', 'renew.js', 'result.js', 'rules.js', 'sketch.js', 'solve.js', 'start-picture.js', 'style.css', 'vec.js', 'verdict.js', 'view.js'];
 // Other apps under the same address share this storage: touch only names that start with PRE.
 const PRE = 'is-this-plus2-', NAME = PRE + VERSION;

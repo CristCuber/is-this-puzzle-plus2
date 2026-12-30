@@ -26,6 +26,13 @@ test('numbers on the scale do not lie on the limit or under the needle', () => {
     for (const t of b.ticks) assert.ok(Math.abs(t.x - b.limit) >= 0.06 && (t.x < b.needle[0] - 0.03 || t.x > b.needle[1] + 0.03) && Math.abs(t.x - t.n / b.max) < 1e-9, `${limit} ${angle} ${t.n}`);
   }
 });
+test('numbers at the end of the scale have room on a small phone', () => {
+  for (const limit of [36, 45, 60, 90]) for (let angle = 0; angle <= 180; angle += 7) {
+    const { max, ticks } = bar({ limit, angle, off: 3 }), wide = (n) => String(n).length * 10 + 4, W = 268; // pixels, on a phone 320 wide
+    const span = ticks.map(({ n, x }) => (x === 0 ? [6, 6 + wide(n)] : x === 1 ? [W - 6 - wide(n), W - 6] : [W * x - wide(n) / 2, W * x + wide(n) / 2]));
+    span.slice(1).forEach(([l], i) => assert.ok(l >= span[i][1], `limit ${limit}, up to ${max}: ${ticks[i].n} and ${ticks[i + 1].n}`));
+  }
+});
 test('the scale comes with the same outer side on both parts next to the gap', () => {
   for (const id of Object.keys(PUZZLES)) {
     const m = M.newMarks(id), gap = m.gaps.indexOf('turned'), list = comparedFaces(m, gap, dial(m, gap).face);

@@ -1,8 +1,8 @@
 // What the person has marked so far. Every function returns a new state; nothing here draws.
 import { colourDistance, median } from './colour.js';
-import { axisOptions, follow, handlesOf, inside, outlines, startPose, turnedPose, withSeams } from './pose.js';
+import { TURNED, axisOptions, follow, handlesOf, inside, outlines, slashStand, startPose, turnedPose, withSeams } from './pose.js';
 import { PUZZLES, axisOf, blocks } from './puzzles.js';
-import { solve } from './solve.js';
+import { misfit, solve } from './solve.js';
 import { dot, len, rotate, sub } from './vec.js';
 
 // Corners to mark: at least 3 on every part, and 4 per part on average. With 3 + 3 the angle
@@ -20,13 +20,16 @@ export const axis = (m) => axisOf(m.puzzle, axisId(m));
 export const cuts = (m) => m.gaps.flatMap((g, i) => (g === 'aligned' ? [] : [i]));
 /** Parts next to a turned gap: the ones to mark. */
 const parts = (m) => { const c = cuts(m); return [...new Set(c.flatMap((g, i) => (m.gaps[g] === 'turned' ? [i, i + 1] : [])))]; };
-const fresh = (m) => { const o = axisOptions(m.puzzle)[m.option]; return { ...m, pins: [], pose: spins(m) ? turnedPose(o, m) : startPose(m.puzzle, o, cuts(m), turnedGaps(m)) }; };
+const fresh = (m) => { const o = axisOptions(m.puzzle)[m.option]; return { ...m, pins: [], pose: slides(m) ? turnedPose(slashStand(m.twist, m.end), m) : spins(m) ? turnedPose(o, { ...m, twist: TURNED * m.hand }) : startPose(m.puzzle, o, cuts(m), turnedGaps(m)) }; };
 
+const isSlash = (puzzle, option) => axisOf(puzzle, axisOptions(puzzle)[option].axis).kind === 'slash';
+/** A Square-1 on the side of its slash: how far it is twisted is set by hand too. */
+export const slides = (m) => isSlash(m.puzzle, m.option);
 /** A Skewb that is off has the same shape on every axis, so its outline is turned to fit the photo; the others have sides to pick from. */
-export const spins = (m) => m.puzzle === 'skewb';
-const AS_SHOT = { hand: 1, spin: 0, place: { u: 0, v: 0, r: 0.2 } };
-/** change: { hand, spin, place }, as in turnedPose; place null: the middle of the photo. The points belong to the old outline, so they go. */
-export const setTurn = (m, change) => { const now = { ...m, ...change }; return fresh({ ...now, spin: ((((now.spin + 180) % 360) + 360) % 360) - 180, place: now.place ?? AS_SHOT.place }); };
+export const spins = (m) => m.puzzle === 'skewb' || slides(m);
+const AS_SHOT = { hand: 1, twist: 45, end: 1, spin: 0, place: { u: 0, v: 0, r: 0.2 } };
+/** change: { hand, spin, place, twist, end }: hand for a Skewb, twist and end for a slash; the rest as in turnedPose; place null: the middle of the photo. The points belong to the old outline, so they go. */
+export const setTurn = (m, change) => { const now = { ...m, ...change }; return fresh({ ...now, spin: ((((now.spin + 180) % 360) + 360) % 360) - 180, twist: Math.min(Math.max(now.twist, -180), 180), place: now.place ?? AS_SHOT.place }); };
 
 
 /**
@@ -38,7 +41,7 @@ export function newMarks(puzzle, plan = null) {
   return setOption(m, sides(m)[0]);
 }
 /** Sides to choose from: all, or for an added photo only axes of the same kind. */
-export const sides = (m) => spins(m) ? [0] : axisOptions(m.puzzle).flatMap((o, i) => (!m.plan || kindOf(m.puzzle, o) === m.plan.kind ? [i] : []));
+export const sides = (m) => m.puzzle === 'skewb' ? [0] : axisOptions(m.puzzle).flatMap((o, i, all) => (all.findIndex((x) => x.axis === o.axis) === i && (!m.plan || kindOf(m.puzzle, o) === m.plan.kind) ? [i] : []));
 const kindOf = (puzzle, o) => axisOf(puzzle, o.axis).kind ?? 'a';
 export const axisKind = (m) => kindOf(m.puzzle, axisOptions(m.puzzle)[m.option]);
 export const swapNumbers = (m) => setOption({ ...m, flip: !m.flip }, m.option);
@@ -58,7 +61,7 @@ export function setOption(m, index) {
     const shown = outlines(m.puzzle, o.axis, both, startPose(m.puzzle, o, both)).filter((f) => f.block === beyond && f.face !== null);
     return shown.reduce((n, f) => n + area(f.points), 0) >= ENOUGH_SEEN ? 'aligned' : 'hidden';
   });
-  const now = { puzzle: m.puzzle, plan: m.plan ?? null, flip: m.flip ?? false, option: index, gaps, ...(spins(m) && { hand: m.hand ?? AS_SHOT.hand, spin: m.spin ?? AS_SHOT.spin, place: m.place ?? AS_SHOT.place }) };
+  const now = { puzzle: m.puzzle, plan: m.plan ?? null, flip: m.flip ?? false, option: index, gaps, ...((m.puzzle === 'skewb' || isSlash(m.puzzle, index)) && Object.fromEntries(Object.entries(AS_SHOT).map(([k, v]) => [k, m[k] ?? v]))) };
   if (now.plan) now.gaps = gaps.map((g, i) => { const k = pairNumber(now, i); return now.plan.wanted.includes(k) ? 'turned' : now.plan.known.includes(k) ? 'hidden' : g; });
   return fresh(now);
 }
@@ -109,7 +112,7 @@ export function gapList(m) {
 /** One gap and nothing to match with an earlier photo: the side alone says which layer is off. */
 export const oneGap = (m) => m.gaps.length === 1 && !m.plan;
 /** What stays where it was: the part away from the gap that is off. */
-const stillTurn = (m, turns) => (axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0]);
+const stillTurn = (m, turns) => (slides(m) || axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0]);
 /** The outline as it starts, with the lines between the pieces, to compare with the real puzzle. */
 export function drawing(m) {
   const still = stillTurn(m, m.pose.turns);
@@ -140,6 +143,8 @@ export function partNames(m) {
   if (upright < 0.99 || turnedGaps(m).length > 1) return ['above', 'below'];
   return near ? ['top', 'lower'] : ['lower', 'top'];
 }
+/** What stands for the names of the layers, for pairText: 'slash' where there are none. */
+export const pairNames = (m) => (slides(m) ? 'slash' : undefined);
 export const turnedGaps = (m) => m.gaps.flatMap((g, i) => (g === 'turned' ? [i] : []));
 
 /** The same corners, read as the next side: everything above the gap is relabelled by one step. */
@@ -194,7 +199,23 @@ export function faceAt(m, u, v) {
   return hit ? hit.face : null;
 }
 
-export function solveMarks(m, width, height) {
+const asMarked = (m, width, height) => {
   const long = Math.max(width, height), hidden = m.gaps.flatMap((g, i) => (g === 'hidden' ? [i] : []));
-  return solve({ puzzle: m.puzzle, axis: axisId(m), gaps: cuts(m), hidden, points: m.pins.map((p) => ({ block: p.block, id: p.id, x: width / 2 + p.u * long, y: height / 2 + p.v * long })), width, height });
+  return { puzzle: m.puzzle, axis: axisId(m), gaps: cuts(m), hidden, points: m.pins.map((p) => ({ block: p.block, id: p.id, x: width / 2 + p.u * long, y: height / 2 + p.v * long })), width, height };
+};
+export const solveMarks = (m, width, height) => solve(asMarked(m, width, height));
+
+/** The same points on a Square-1 with its other end up. It looks nearly the same, but the slash runs on the other side of the middle. */
+function turnOver(m) {
+  const over = ([x, y, z]) => [x, -y, -z], shapes = blocks(m.puzzle, axisId(m), cuts(m));
+  const twin = (block, id) => { const { at } = shapes[block].points.find((q) => q.id === id), to = over(at); return shapes[block].points.reduce((x, y) => (len(sub(y.at, to)) < len(sub(x.at, to)) ? y : x)).id; };
+  const now = { ...m, end: -m.end, pins: m.pins.map((p) => ({ ...p, id: twin(p.block, p.id) })), pose: { ...m.pose, right: over(m.pose.right), down: over(m.pose.down), fwd: over(m.pose.fwd) } };
+  return { ...now, pose: follow(m.puzzle, axisId(m), cuts(m), now.pose, now.pins) };
+}
+/** Which end of a Square-1 is up shows in the points, so nobody has to say: the reading that fits better stays. */
+export function settle(m, width, height) {
+  const { blocks: done, ready } = slides(m) ? progress(m) : { blocks: [] };
+  if (!done.length || done.some((b) => b.done < EACH)) return m;
+  const other = turnOver(m), much = ready ? 1 : 0.5; // with few points only a much better fit is proof
+  return misfit(asMarked(other, width, height)) < much * misfit(asMarked(m, width, height)) ? other : m;
 }

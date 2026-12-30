@@ -52,14 +52,23 @@ export function startPose(puzzle, option, gaps, turned = gaps) {
 }
 
 /**
- * A puzzle whose twist looks the same on every axis, as on a Skewb: one part lies on the table, the other is off.
- * hand: 1 or -1, the way it is off; spin: degrees, the front goes right; place: the circle around it { u, v, r }.
+ * An outline that is turned by hand: one part lies on the table, the other is off.
+ * up: which way is up; eye: roughly where the camera is; twist: how far the first part is off, in degrees;
+ * spin: degrees, the front goes right; place: the circle around it { u, v, r }.
  */
-export function turnedPose(option, { hand, spin, place }) {
-  const { up, eye } = option, side = unit(sub(eye, scale(up, dot(eye, up))));
+export function turnedPose({ up, eye }, { twist, spin, place }) {
+  const side = unit(sub(eye, scale(up, dot(eye, up))));
   const fwd = scale(add(scale(up, Math.sin(rad(STANDING))), scale(rotate(side, up, rad(-spin)), Math.cos(rad(STANDING)))), -1), right = unit(cross(fwd, up));
   const z = (FOCAL * Math.sqrt(3)) / place.r; // the corners are the square root of 3 from the middle
-  return { right, down: cross(fwd, right), fwd, f: FOCAL, t: [(place.u * z) / FOCAL, (place.v * z) / FOCAL, z], turns: [rad(TURNED * hand), 0] };
+  return { right, down: cross(fwd, right), fwd, f: FOCAL, t: [(place.u * z) / FOCAL, (place.v * z) / FOCAL, z], turns: [rad(twist), 0] };
+}
+
+/** How far a half leans when a Square-1 rests on a table, by how far its slash is twisted, in degrees. Worked out from its shape; it agrees with 4 photos. */
+const LEAN = [[0, 0], [30, 20], [45, 23], [60, 22], [75, 14], [90, 7], [98, 10], [110, 15], [135, 23], [180, 0]];
+/** A Square-1 twisted along its slash, seen from the front. end: 1 with the white side up, -1 the other way round. */
+export function slashStand(twist, end) {
+  const t = Math.abs(twist), i = Math.max(1, LEAN.findIndex(([a]) => a >= t)), [[a, x], [b, y]] = [LEAN[i - 1], LEAN[i]], lean = rad(x + ((y - x) * (t - a)) / (b - a));
+  return { up: [Math.sin(lean), 0, end * Math.cos(lean)], eye: [0, -end, 0] };
 }
 
 function camera(pose, dir, turn, at) {

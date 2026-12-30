@@ -131,7 +131,7 @@ test('taking a corner: the nearest one, but one that is still free goes before o
 test('with one gap off, the outline turns only the part a person is told about, also next to a hidden gap', () => {
   for (const id of Object.keys(PUZZLES)) M.options(id).forEach((o, i) => {
     const m = M.setOption(M.newMarks(id), i), shown = new Set(M.layerOutlines(m).filter((f) => f.turned).map((f) => f.layer));
-    assert.deepEqual([...shown], [o.near ? 0 : m.gaps.length], `${id} ${o.axis}`);
+    assert.deepEqual([...shown], [o.near || M.slides(m) ? 0 : m.gaps.length], `${id} ${o.axis}`);
   });
 });
 test('parts are called top and lower only where that is true', () => {
