@@ -4,6 +4,7 @@ import { bar, comparedFaces, dial, isFlat } from './dial.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import * as M from './marks.js';
 import { layerNames, nextPhoto, readMarks, summarise } from './result.js';
+import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
 import { startPicture } from './start-picture.js';
@@ -24,7 +25,8 @@ const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages)
   plan: null,  // what a photo to add has to show
   guide: null, // the side chosen on the camera, as marks without points
   pick: null,  // pair of layers on the dial
-  step: 0 };   // measurement on the points screen
+  step: 0,     // measurement on the points screen
+  choosing: false }; // the phone's own camera or photo list is open, and a photo may come back from it
 const t = (key, values) => translate(state.lang, key, values);
 const pairName = (k) => pairText(state.lang, k, layerNames(state.shots[0].marks));
 const summary = () => summarise(state.shots.map((s) => s.reading));
@@ -145,6 +147,7 @@ function show(screen = state.screen, { focus = screen !== state.screen, keep = f
   if (focus) $('h1')?.focus({ preventScroll: true });
   if (screen === 'shoot') startCamera(); else stopCamera();
   if ($('.stage')) { fitStage(); drawStage(); }
+  renew();
 }
 
 // ---------------------------------------------------------------- camera and photo
@@ -416,15 +419,16 @@ app.addEventListener('focusout', (e) => { if (e.target.dataset?.key && !holding)
 
 // ---------------------------------------------------------------- buttons
 const openColour = (at) => { state.gapAt = at; state.marks = M.propose(state.marks, M.turnedGaps(state.marks)[at], sample); state.screen = 'mark'; show('colour'); };
+const ask = (id) => { state.choosing = true; document.getElementById(id).click(); };
 const DO = {
   lang() { state.lang = state.lang === 'th' ? 'en' : 'th'; try { localStorage.setItem('is-this-plus2-lang', state.lang); } catch { /* not remembered */ } show(); $('.lang').focus(); },
   begin: () => show('shoot'),
   pick: () => show('pick'),
   puzzle({ id }) { state.puzzle = id; show('shoot'); },
-  choose: () => document.getElementById('file-choose').click(),
+  choose: () => ask('file-choose'),
   async take() {
     const video = $('video');
-    if (!state.camera || !video.videoWidth) { document.getElementById('file-camera').click(); return; }
+    if (!state.camera || !video.videoWidth) { ask('file-camera'); return; }
     const { width: w, height: h } = $('.live').getBoundingClientRect(), place = fromAim(circleIn(w, h, EDGE), { w, h }, { w: video.videoWidth, h: video.videoHeight });
     await usePhoto(await takePhoto(video), { aimed: true, place });
   },
@@ -463,9 +467,12 @@ const DO = {
   edit() { reopen(); show('mark'); },
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset); });
-for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('change', async (e) => { const [file] = e.target.files; e.target.value = ''; if (file) await usePhoto(file, { aimed: id === 'file-camera' }); });
+for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('cancel', () => { state.choosing = false; });
+for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('change', async (e) => { state.choosing = false; const [file] = e.target.files; e.target.value = ''; if (file) await usePhoto(file, { aimed: id === 'file-camera' }); });
 addEventListener('resize', () => { if ($('.stage')) { fitStage(); drawStage(); } else drawGuide(); });
 document.addEventListener('visibilitychange', () => { if (state.screen !== 'shoot') return; if (document.hidden) stopCamera(); else startCamera(); });
 
+/** Loading again is harmless while nothing is measured. On the camera only when coming back to it, not while aiming. */
+const free = (back) => !state.photo && !state.shots.length && !state.choosing && (state.screen === 'start' || state.screen === 'pick' || (back && state.screen === 'shoot'));
+const renew = keepNew({ sw: navigator.serviceWorker, page: document, idle: free, reload: () => location.reload() });
 show('start', { focus: false });
-navigator.serviceWorker?.register('sw.js').catch(() => {}); // opens with no connection next time; needs https or localhost

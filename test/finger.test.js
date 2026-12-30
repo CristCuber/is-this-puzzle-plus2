@@ -21,6 +21,18 @@ test('corners a person marked on a real Skewb are measured, whatever the size of
     assert.equal(verdict([{ ...r.pairs[0], angle: 63 }]).kind, 'unsure');
   }
 });
+// Two more pictures of a phone (2026-12-30, 22:16 and 22:19), refused there by the version before.
+const MORE = [
+  [[0, 'f0 f2 f5', 330, 265], [0, 'f0 f2 f4', 647, 267], [0, 'f2 f5 g0', 405, 477], [0, 'f1 f2 f4', 796, 649], [0, 'f1 f2 g0', 688, 681],
+    [1, 'f1 f2 f5', 168, 529], [1, 'f1 f3 f5', 233, 845], [1, 'f1 f3 f4', 652, 855], [1, 'f1 f2 g0', 400, 517], [1, 'f1 f4 g0', 668, 733], [1, 'f2 f5 g0', 213, 403]],
+  [[0, 'f0 f3 f4', 543, 347], [0, 'f0 f2 f4', 357, 287], [0, 'f1 f2 f4', 180, 573], [0, 'f3 f4 g0', 446, 515], [0, 'f1 f4 g0', 230, 622], [0, 'f0 f3 g0', 645, 445],
+    [1, 'f0 f3 f5', 663, 592], [1, 'f1 f3 f5', 578, 848], [1, 'f1 f3 f4', 237, 754], [1, 'f0 f3 g0', 470, 545], [1, 'f3 f4 g0', 248, 657], [1, 'f0 f5 g0', 667, 481]]];
+test('two more real Skewbs marked by a person are measured', () => {
+  for (const [i, marks] of MORE.entries()) for (const long of [1231, 1640]) {
+    const r = solve({ puzzle: 'skewb', axis: 'a0', gaps: [0], points: marks.map(([block, id, x, y]) => ({ block, id, x: x - 461 + long * 0.375, y: y - 138 })), width: long * 0.75, height: long });
+    assert.ok(r.ok, `${i} ${long} ${r.problem}`); assert.ok(r.pairs[0].error < 4, `${i} ${long}: ± ${r.pairs[0].error}`);
+  }
+});
 for (const puzzle of ['skewb', '333', 'pyram', 'minx']) test(`marks a thumb can make are not refused, and the angle stays inside its own band: ${puzzle}`, () => {
   const rnd = random(11), n = 60; let refused = 0, outside = 0, wrong = 0;
   for (let i = 0; i < n; i++) {
