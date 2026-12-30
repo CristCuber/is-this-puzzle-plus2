@@ -1,6 +1,6 @@
 import { closeCamera, openCamera, takePhoto } from './camera.js';
 import { colourName } from './colour.js';
-import { dial } from './dial.js';
+import { bar, comparedFaces, dial, isFlat } from './dial.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import * as M from './marks.js';
 import { layerNames, nextPhoto, readMarks, summarise } from './result.js';
@@ -129,7 +129,7 @@ const SCREENS = {
   points: () => {
     const list = measurements(), { at, pair } = list[state.step];
     return `<section class="screen points-seen">${langButton()}${stage()}
-      <div class="panel"><h1 tabindex="-1">${t('points.title')}</h1><p>${t('points.how')}</p>
+      <div class="panel"><h1 tabindex="-1">${t('points.title')}</h1><p>${t(dialNow().flat ? 'points.scale' : 'points.how')}</p>
         ${list.length > 1 ? `<div class="stepper"><button data-do="step" data-by="-1" aria-label="${t('points.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${pairName(pair.k)} ${Math.round(pair.angle)}°${state.shots.length > 1 ? `<br>${t('points.photo', { n: at + 1, all: state.shots.length })}` : ''}</p><button data-do="step" data-by="1" aria-label="${t('points.after')}">${arrow('M8 4L15 11L8 18')}</button></div>` : `<p><strong>${pairName(pair.k)} ${Math.round(pair.angle)}°</strong></p>`}
         <div class="actions"><button class="side" data-do="edit">${t('points.edit')}</button><button class="main" data-do="result">${t('points.back')}</button></div></div></section>`;
   },
@@ -235,11 +235,12 @@ function openShot(screen) {
   if (photo !== state.photo) state.view = null;
   state.photo = photo; state.marks = marks;
 }
-/** The dial for the pair being looked at: { d, angle, band, limit }, or null. */
+/** The dial for the pair being looked at, and whether a straight scale has to stand in for it: { d, flat, gap, angle, off, limit }, or null. */
 function dialNow() {
   if (state.pick === null) return null;
   const row = state.screen === 'points' ? measurements()[state.step].pair : summary().rows.find((r) => r.k === state.pick);
-  return { d: dial(state.marks, M.gapList(state.marks).find((g) => g.k === state.pick).gap), angle: row.angle, off: row.band ?? band(row), limit: row.limit };
+  const { gap } = M.gapList(state.marks).find((g) => g.k === state.pick), d = dial(state.marks, gap);
+  return { d, flat: isFlat(d), gap, angle: row.angle, off: row.band ?? band(row), limit: row.limit };
 }
 function drawDial({ d, angle, off, limit }) {
   const wide = d.outer - d.inner, at = (r, a) => onStage(d.at(r, a)), arc = (r, a, b, n = 60) => Array.from({ length: n + 1 }, (_, i) => at(r, a + ((b - a) * i) / n));
@@ -258,12 +259,29 @@ function drawDial({ d, angle, off, limit }) {
   const [x, y] = at(d.outer + wide * 0.6, limit);
   return `${o}<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="4" paint-order="stroke">${limit}</text>`;
 }
+/** Where the straight scale stands: above the slanted edge of the sheet or panel. */
+function barBox({ w, h }) { const low = h < 400, tall = low ? 26 : 34; return { x: 26, w: w - 52, y: h - (state.screen === 'result' ? SLANT : 48) - (low ? 8 : 14) - tall, h: tall, top: low ? 16 : 70 }; }
+/** The scale, and on the photo the two faces of one colour that the angle is between. */
+function drawBar({ d, gap, angle, off, limit }) {
+  const { x, y, w, h } = barBox(state.view.stage), b = bar({ limit, angle, off }), at = (p) => (x + w * p).toFixed(1), all = M.outline(state.marks), order = [...new Set(all.map((f) => f.block))];
+  const faces = comparedFaces(state.marks, gap, d.face).map((f, i) => {
+    const cover = all.filter((g) => order.indexOf(g.block) > order.indexOf(f.block)).map((g) => `<path d="${path(g.points, onStage)}" fill="#000"/>`).join(''), line = path(f.points, onStage), colour = i ? '#bfe8ea' : '#fff';
+    return `<mask id="c${i}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${cover}</mask><g mask="url(#c${i})" stroke-linejoin="round"><path d="${line}" fill="${colour}" fill-opacity=".35" stroke="#0c2a32" stroke-width="7"/><path d="${line}" fill="none" stroke="${colour}" stroke-width="4"/></g>`;
+  }).join('');
+  const box = (from, to, more, grow = 0) => `<rect x="${at(from)}" y="${y - grow}" width="${(w * (to - from)).toFixed(1)}" height="${h + 2 * grow}" ${more}/>`;
+  const number = (p, s) => `<text x="${at(p)}" y="${y + h / 2 + 5.5}" dx="${p === 0 ? 6 : p === 1 ? -6 : 0}" text-anchor="${p === 0 ? 'start' : p === 1 ? 'end' : 'middle'}" font-size="16" font-weight="800" fill="${p < b.limit ? '#0c2a32' : '#fff'}">${s}</text>`;
+  return faces + box(0, b.limit, 'fill="#bfe8ea"') + box(b.limit, 1, 'fill="#b3101a"') + box(0, 1, 'fill="none" stroke="#fff" stroke-width="2"') + b.ticks.map((q) => number(q.x, q.n)).join('')
+    + `<path d="M${at(b.limit)} ${y - 7}V${y + h + 7}" stroke="#0c2a32" stroke-width="6"/><path d="M${at(b.limit)} ${y - 6}V${y + h + 6}" stroke="#fff" stroke-width="3"/>${box(...b.needle, 'fill="#0c2a32" stroke="#fff" stroke-width="2"', 5)}`
+    + `<text x="${at(b.limit)}" y="${y - 13}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="4" paint-order="stroke">${limit}</text>`;
+}
+const drawMeasure = (now) => (now.flat ? drawBar(now) : drawDial(now));
 /** Shows the dial as large as fits above the sheet. */
 function frameDial(size) {
   const now = dialNow(), { photo, marks } = state, spots = M.outline(marks).flatMap((f) => f.points);
-  if (now) for (let a = 0; a <= 180; a += 10) spots.push(now.d.at(now.d.outer * (Math.abs(a - now.limit) < 10 ? 1.22 : 1.03), a));
+  if (now && !now.flat) for (let a = 0; a <= 180; a += 10) spots.push(now.d.at(now.d.outer * (Math.abs(a - now.limit) < 10 ? 1.22 : 1.03), a));
   const xs = spots.map((q) => q.u * photo.long + photo.w / 2), ys = spots.map((q) => q.v * photo.long + photo.h / 2);
-  return frameView(photo, size, { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }, { l: 14, r: size.w - 14, t: 70, b: size.h - (state.screen === 'result' ? SLANT - 14 : 40) });
+  const free = now?.flat ? (({ y, top }) => ({ t: top, b: y - 40 }))(barBox(size)) : { t: 70, b: size.h - (state.screen === 'result' ? SLANT - 14 : 40) };
+  return frameView(photo, size, { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }, { l: 14, r: size.w - 14, ...free });
 }
 
 function drawGuide() {
@@ -299,7 +317,7 @@ function drawStage() {
     $$('[data-hand]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.hand) === m.hand));
     return;
   }
-  if (state.screen === 'result') { const now = dialNow(); lines.innerHTML = now ? drawDial(now) : ''; return; }
+  if (state.screen === 'result') { const now = dialNow(); lines.innerHTML = now ? drawMeasure(now) : ''; return; }
   // Lines of a part behind another one are cut off where the nearer part covers them.
   const faces = M.outline(m), order = [...new Set(faces.map((f) => f.block))];
   lines.innerHTML = order.map((block, i) => {
@@ -312,7 +330,7 @@ function drawStage() {
   }
   if (state.screen === 'points') {
     const order = [...new Set(m.pins.map((p) => p.block))].sort((a, b) => a - b), shape = ['<circle r="7"', '<rect x="-7" y="-7" width="14" height="14"', '<rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"'], fill = ['#fff', '#bfe8ea', '#ffe08a'];
-    lines.innerHTML += drawDial(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="#0c2a32" stroke-width="2"/></g>`; }).join('');
+    lines.innerHTML += drawMeasure(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="#0c2a32" stroke-width="2"/></g>`; }).join('');
   }
   if (state.screen === 'mark') drawPoints();
 }

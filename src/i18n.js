@@ -23,7 +23,7 @@ export const TEXT = {
     'row.over': '{pair} เกินเกณฑ์ {limit}°', 'row.near': '{pair} คร่อมเกณฑ์ {limit}°', 'row.within': '{pair} ไม่เกิน {limit}°', 'row.aligned': '{pair} เห็นว่าตรง', 'row.unseen': '{pair} ยังไม่เห็น', 'row.others': 'อีก {n} คู่เห็นว่าตรง',
     'result.cross': 'ถ่ายเพิ่มจากอีกมุม หรือดูจากลูกจริง', 'result.missing': 'ถ่ายเพิ่มให้เห็นครบก่อน จึงจะบอกผลได้', 'result.rules': 'กฎ {rules} ฉบับ {date}',
     'result.note': 'ไม่ใช่แอปของ WCA ผลผิดได้ กรรมการเป็นผู้ตัดสิน', 'result.points': 'ดูจุดที่วัด', 'result.new': 'วัดลูกใหม่', 'result.more': 'ถ่ายเพิ่ม', 'result.pick': 'แสดงบนภาพ',
-    'points.title': 'จุดที่ใช้วัด', 'points.photo': 'ภาพที่ {n} จาก {all}', 'points.edit': 'แก้จุด', 'points.back': 'กลับไปผล', 'points.before': 'ก่อนหน้า', 'points.after': 'ถัดไป', 'points.how': 'เส้นขาวเริ่มที่ด้านที่สีตรงกัน เข็มชี้มุมที่วัดได้',
+    'points.title': 'จุดที่ใช้วัด', 'points.photo': 'ภาพที่ {n} จาก {all}', 'points.edit': 'แก้จุด', 'points.back': 'กลับไปผล', 'points.before': 'ก่อนหน้า', 'points.after': 'ถัดไป', 'points.how': 'เส้นขาวเริ่มที่ด้านที่สีตรงกัน เข็มชี้มุมที่วัดได้', 'points.scale': 'สองด้านที่ระบายคือด้านสีเดียวกัน แถบดำคือมุมระหว่างสองด้านนั้น',
   },
   en: {
     'lang.switch': 'Switch to Thai',
@@ -49,7 +49,7 @@ export const TEXT = {
     'row.over': '{pair}: over the {limit}° limit', 'row.near': '{pair}: crosses the {limit}° limit', 'row.within': '{pair}: within {limit}°', 'row.aligned': '{pair}: look aligned', 'row.unseen': '{pair}: not seen yet', 'row.others': '{n} more pairs look aligned',
     'result.cross': 'Add a photo, or check the real puzzle', 'result.missing': 'Add a photo of the rest to get a result', 'result.rules': 'Regulations {rules} ({date})',
     'result.note': 'Not a WCA app. Can be wrong. The judge decides.', 'result.points': 'Show points', 'result.new': 'New puzzle', 'result.more': 'Add a photo', 'result.pick': 'Show on the photo',
-    'points.title': 'Points measured', 'points.photo': 'Photo {n} of {all}', 'points.edit': 'Edit points', 'points.back': 'Back to result', 'points.before': 'Previous', 'points.after': 'Next', 'points.how': 'The white line starts at the matching colour. The needle shows the measured angle.',
+    'points.title': 'Points measured', 'points.photo': 'Photo {n} of {all}', 'points.edit': 'Edit points', 'points.back': 'Back to result', 'points.before': 'Previous', 'points.after': 'Next', 'points.how': 'The white line starts at the matching colour. The needle shows the measured angle.', 'points.scale': 'The two shaded sides are the same colour. The dark mark is the angle between them.',
   },
 };
 export function translate(lang, key, values = {}) {
