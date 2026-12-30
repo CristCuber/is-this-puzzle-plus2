@@ -45,3 +45,23 @@ export function guideAt(w, h, edge, foot = 0) {
   const k = Math.min(w * 0.86, h - 2 * edge - foot - 16) / 0.48; // an outline is at most 0.48 across
   return (q) => [w / 2 + q.u * k, (h - foot) / 2 + q.v * k];
 }
+
+// ---- an outline that stays put on the screen, with the photo moving under it. box: its circle there, { x, y, r }; place: that circle on the photo, { u, v, r }
+/** The circle to hold the puzzle in, on the camera. */
+export const circleIn = (w, h, edge) => ({ x: w / 2, y: h / 2, r: Math.min(w * 0.42, (h - 2 * edge) / 2 - 4) });
+/** Where a circle on the camera lands on the photo; the camera picture covers its box. */
+export function fromAim(circle, box, picture) {
+  const px = Math.max(box.w / picture.w, box.h / picture.h) * Math.max(picture.w, picture.h);
+  return { u: (circle.x - box.w / 2) / px, v: (circle.y - box.h / 2) / px, r: circle.r / px };
+}
+/** The photo laid so that place is under box. It may leave a part of the stage bare. */
+export function aim(photo, stage, place, box) {
+  const scale = box.r / (place.r * photo.long);
+  return { ...fitView(photo, stage), scale, x: box.x - (place.u * photo.long + photo.w / 2) * scale, y: box.y - (place.v * photo.long + photo.h / 2) * scale };
+}
+/** The place after the photo moved by dx, dy and grew `by` times around x, y. */
+export function moveAim(v, place, box, { x, y, dx, dy, by }) {
+  const { photo } = v, r = limit(place.r / by, 0.05, 0.6), k = place.r / r, scale = v.scale * k, left = x - (x - v.x) * k + dx, top = y - (y - v.y) * k + dy;
+  const at = (to, from, side) => limit(((to - from) / scale - side / 2) / photo.long, -side / photo.long / 2, side / photo.long / 2);
+  return { u: at(box.x, left, photo.w), v: at(box.y, top, photo.h), r };
+}

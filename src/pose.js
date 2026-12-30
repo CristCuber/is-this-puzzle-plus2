@@ -4,7 +4,9 @@ import { minimise } from './fit.js';
 import { PUZZLES, axisOf, blocks } from './puzzles.js';
 import { add, cross, dot, len, rotate, scale, sub } from './vec.js';
 
-const FOCAL = 0.75, START_TURN = -20, START_SIZE = 0.24, TILT = 40;
+const FOCAL = 0.75, START_TURN = -20, START_SIZE = 0.24, TILT = 40, STANDING = 50;
+/** How far off a turned outline is drawn, in degrees: between the small twists and those past the limit. */
+export const TURNED = 45;
 const rad = (d) => (d * Math.PI) / 180, unit = (v) => scale(v, 1 / len(v));
 
 /** How each puzzle stands on a table: which way is up, and after how many degrees it looks alike. */
@@ -34,15 +36,8 @@ function findOptions(puzzle) {
       if (score >= 8) break;
     }
     return best.o;
-  })).sort((a, b) => Math.round((b.upright - a.upright) * 1e6) || covered(puzzle, a) - covered(puzzle, b));
+  })).sort((a, b) => Math.round((b.upright - a.upright) * 1e6));
 }
-/** 1 when one part hides nearly all of the other, as when a corner of a Skewb points at the eye; else 0. */
-function covered(puzzle, o) {
-  const gaps = [o.nearGap(axisOf(puzzle, o.axis).cuts.length)], faces = outlines(puzzle, o.axis, gaps, startPose(puzzle, o, gaps)).reverse(), seen = [0, 0], step = START_SIZE / 25;
-  for (let u = -START_SIZE; u <= START_SIZE; u += step) for (let v = -START_SIZE; v <= START_SIZE; v += step) { const top = faces.find((f) => inside(f.points, u, v)); if (top) seen[top.block]++; }
-  return Math.min(...seen) < 0.08 * (seen[0] + seen[1]) ? 1 : 0;
-}
-
 /** gaps: where the outline is split; turned: those of them that start off, the rest start aligned. */
 export function startPose(puzzle, option, gaps, turned = gaps) {
   const fwd = scale(option.eye, -1), right = unit(cross(fwd, option.up)), cuts = [...gaps].sort((a, b) => a - b), turns = [0];
@@ -54,6 +49,17 @@ export function startPose(puzzle, option, gaps, turned = gaps) {
     pose = { ...pose, t: [pose.t[0] - (((l + r) / 2) * pose.t[2]) / pose.f, pose.t[1] - (((a + b) / 2) * pose.t[2]) / pose.f, z] };
   }
   return pose;
+}
+
+/**
+ * A puzzle whose twist looks the same on every axis, as on a Skewb: one part lies on the table, the other is off.
+ * hand: 1 or -1, the way it is off; spin: degrees, the front goes right; place: the circle around it { u, v, r }.
+ */
+export function turnedPose(option, { hand, spin, place }) {
+  const { up, eye } = option, side = unit(sub(eye, scale(up, dot(eye, up))));
+  const fwd = scale(add(scale(up, Math.sin(rad(STANDING))), scale(rotate(side, up, rad(-spin)), Math.cos(rad(STANDING)))), -1), right = unit(cross(fwd, up));
+  const z = (FOCAL * Math.sqrt(3)) / place.r; // the corners are the square root of 3 from the middle
+  return { right, down: cross(fwd, right), fwd, f: FOCAL, t: [(place.u * z) / FOCAL, (place.v * z) / FOCAL, z], turns: [rad(TURNED * hand), 0] };
 }
 
 function camera(pose, dir, turn, at) {

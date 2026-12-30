@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { TURNED } from '../src/pose.js';
 import { PUZZLES } from '../src/puzzles.js';
 import * as M from '../src/marks.js';
 
@@ -57,7 +58,7 @@ test('FR-006: "colours don\'t match" moves the pairing on by one side and leaves
     const n = M.rematch(m, gap), places = (x) => M.handles(x).filter((h) => h.pinned).map((h) => `${h.block} ${h.u.toFixed(4)} ${h.v.toFixed(4)}`).sort();
     assert.deepEqual(places(n), places(m), id);
     const [a, b] = [angle(m, gap), angle(n, gap)];
-    assert.ok(Math.min(Math.abs(b - (step - 20)), Math.abs(b - (step + 20)), Math.abs(b - (360 - step - 20))) < 0.3, `${id} ${a} ${b}`);
+    assert.ok(Math.min(Math.abs(b - (step - a)), Math.abs(b - (step + a)), Math.abs(b - (360 - step - a))) < 0.3 && Math.abs(a - (id === 'skewb' ? TURNED : 20)) < 0.3, `${id} ${a} ${b}`);
     let back = m; for (let i = 0; i < 360 / step; i++) back = M.rematch(back, gap);
     assert.ok(Math.abs(angle(back, gap) - a) < 0.01, id);
   }

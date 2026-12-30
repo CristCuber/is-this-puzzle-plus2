@@ -1,6 +1,6 @@
 // The protractor on the photo: it lies flat on the part nearest to the camera, its zero line
 // goes to a side of the far part, and the needle to the same side of the near part.
-import { colourSpots, axis, cuts, options } from './marks.js';
+import { colourSpots, axis, cuts, firstIsNear, options } from './marks.js';
 import { spot } from './pose.js';
 import { PUZZLES, blocks } from './puzzles.js';
 import { add, dot, len, rotate, scale, sub } from './vec.js';
@@ -9,7 +9,7 @@ const RING = [1.06, 1.45]; // radius, relative to the puzzle's own
 const NO_FACE = 0.2;       // where there is no flat side to lie on: this far above the gap
 
 export function dial(m, gap, face = facing(m, gap)) {
-  const a = axis(m), { near } = options(m.puzzle)[m.option], up = near ? 1 : -1, c = cuts(m).indexOf(gap);
+  const a = axis(m), near = firstIsNear(m), up = near ? 1 : -1, c = cuts(m).indexOf(gap);
   const [turnNear, turnFar] = near ? [m.pose.turns[c], m.pose.turns[c + 1]] : [m.pose.turns[c + 1], m.pose.turns[c]];
   const all = blocks(m.puzzle, a.id, cuts(m)).flatMap((b) => b.points.map((q) => q.at)), heights = all.map((q) => up * dot(q, a.dir));
   const radius = Math.max(...all.map((q) => len(across(q, a.dir)))), top = Math.max(...heights), cut = up * a.cuts[gap];

@@ -8,7 +8,7 @@ import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
 import { startPicture } from './start-picture.js';
 import { band } from './verdict.js';
-import { dragStep, fitView, frameView, guideAt, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
+import { aim, circleIn, dragStep, fitView, frameView, fromAim, guideAt, moveAim, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
 
 const NAMES = { 222: '2x2', 333: '3x3', 444: '4x4', 555: '5x5', 666: '6x6', 777: '7x7', minx: 'Megaminx', pyram: 'Pyraminx', skewb: 'Skewb', sq1: 'Square-1', fto: 'FTO' };
 const PICK = ['222', '333', '444', '555', '666', '777', 'minx', 'pyram', 'skewb', 'sq1', 'fto'];
@@ -34,11 +34,14 @@ const measurements = () => state.shots.flatMap((s, at) => s.reading.pairs.filter
 // ---------------------------------------------------------------- screens
 const langButton = () => `<button class="lang" data-do="lang" aria-label="${t('lang.switch')}"><span class="${state.lang === 'th' ? 'on' : ''}">ไทย</span><span class="${state.lang === 'en' ? 'on' : ''}">EN</span></button>`;
 const arrow = (d) => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const stage = () => `<div class="stage"><img class="photo" src="${state.photo.url}" alt=""><svg class="lines" aria-hidden="true"></svg><div class="points"></div><div class="loupe" hidden><img src="${state.photo.url}" alt=""></div></div>`;
+const stage = (more = '') => `<div class="stage"><img class="photo" src="${state.photo.url}" alt=""><svg class="lines" aria-hidden="true"></svg><div class="points"></div><div class="loupe" hidden><img src="${state.photo.url}" alt=""></div>${more}</div>`;
 
 /** The side chosen on the camera, or the first one for this puzzle and photo. */
 function guide() {
-  if (state.guide?.puzzle !== state.puzzle || state.guide.plan !== state.plan) state.guide = M.newMarks(state.puzzle, state.plan);
+  if (state.guide?.puzzle !== state.puzzle || state.guide.plan !== state.plan) {
+    state.guide = M.newMarks(state.puzzle, state.plan);
+    if (M.spins(state.guide) && state.shots.length) state.guide = M.setTurn(state.guide, { hand: state.shots[0].marks.hand }); // still the same puzzle
+  }
   return state.guide;
 }
 const sideText = (m) => { const list = M.sides(m); return t('layer.side', { n: list.indexOf(m.option) + 1, all: list.length }); };
@@ -63,8 +66,8 @@ const SCREENS = {
   shoot: () => `<section class="screen shoot">${langButton()}
     <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
     <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg>
-      <div class="sides"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${sideText(guide())}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div></div>
-    <div class="panel"><p class="note">${state.plan ? t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') }) : t('shoot.hint')}</p>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
+      ${M.sides(guide()).length > 1 ? `<div class="sides"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${sideText(guide())}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div>` : ''}</div>
+    <div class="panel"><p class="note">${M.spins(guide()) ? t('shoot.circle') : state.plan ? t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') }) : t('shoot.hint')}</p>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
       <div class="actions"><button class="side" data-do="choose">${t('shoot.choose')}</button><button class="main" data-do="take">${t('shoot.take')}</button></div></div></section>`,
 
   layer: () => {
@@ -79,11 +82,16 @@ const SCREENS = {
         <div class="actions"><button class="side" data-do="again">${t('layer.again')}</button><button class="main" data-do="${marking ? 'mark' : 'finish'}" ${enough ? '' : 'disabled'}>${t(marking || !enough ? 'layer.next' : 'layer.result')}</button></div></div></section>`;
   },
 
+  turn: () => `<section class="screen turn">${langButton()}${stage(`<div class="ring" role="slider" tabindex="0" aria-label="${t('turn.slider')}" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 290 44" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8Q145 56 280 8" stroke="#0c2a32" stroke-width="8"/><path d="M10 8Q145 56 280 8M13 24L10 8L26 6M277 24L280 8L264 6" stroke="#fff" stroke-width="4"/></g><circle r="12" fill="#bfe8ea" stroke="#0c2a32" stroke-width="3"/></svg></div>
+      <div class="hands" role="group">${[[-1, 'left'], [1, 'right']].map(([hand, name]) => `<button data-do="hand" data-hand="${hand}" aria-pressed="${state.marks.hand === hand}">${t(`turn.${name}`)}</button>`).join('')}</div>`)}
+    <div class="panel"><h1 tabindex="-1">${t('turn.title')}</h1><p>${t('turn.hint')}</p>
+      <div class="actions"><button class="side" data-do="again">${t('layer.again')}</button><button class="main" data-do="mark">${t('layer.next')}</button></div></div></section>`,
+
   mark: () => `<section class="screen mark">${stage()}
     <div class="panel"><div class="row"><h1 tabindex="-1">${t('mark.title')}</h1></div><p>${t('mark.tip')}</p>
       <div class="row"><p class="counts" role="status"></p><button class="link" data-do="reset">${t('mark.reset')}</button></div>
       <p class="warn" role="alert" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
-      <div class="actions"><button class="side" data-do="layer">${t('mark.layer')}</button><button class="main" data-do="check"></button></div></div></section>`,
+      <div class="actions">${M.spins(state.marks) ? `<button class="side" data-do="turn">${t('mark.turn')}</button>` : `<button class="side" data-do="layer">${t('mark.layer')}</button>`}<button class="main" data-do="check"></button></div></div></section>`,
 
   colour: () => {
     const gaps = M.turnedGaps(state.marks), pair = M.colourPair(state.marks, gaps[state.gapAt], sample);
@@ -151,13 +159,14 @@ async function startCamera() {
   }
   const video = $('video');
   // the box gets the shape of the camera picture, so that what shows is what the photo will have
-  video.onresize = () => { if (video.videoWidth) { $('.live').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`; drawGuide(); } };
+  video.onresize = () => { if (video.videoWidth && video.isConnected) { $('.live').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`; drawGuide(); } };
   video.srcObject = state.camera; video.hidden = false;
   video.play().catch(() => {});
 }
 function stopCamera() { closeCamera(state.camera); state.camera = null; }
 
-async function usePhoto(blob, { aimed = false } = {}) {
+/** aimed: just taken with the outline in view; place: where the circle on the camera was. */
+async function usePhoto(blob, { aimed = false, place = null } = {}) {
   const url = URL.createObjectURL(blob), img = new Image();
   img.src = url;
   try { await img.decode(); if (!img.naturalWidth) throw new Error('empty'); } catch {
@@ -168,8 +177,8 @@ async function usePhoto(blob, { aimed = false } = {}) {
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
   state.photo = { url, w, h, long, small: g.getImageData(0, 0, c.width, c.height) };
-  state.marks = M.clear(guide()); state.view = null; state.at = null;
-  show(aimed && M.oneGap(state.marks) ? 'mark' : 'layer'); // taken with the outline in view: the side is known
+  state.marks = M.spins(guide()) ? M.setTurn(guide(), { place }) : M.clear(guide()); state.view = null; state.at = null;
+  show(M.spins(state.marks) ? 'turn' : aimed && M.oneGap(state.marks) ? 'mark' : 'layer'); // taken with the outline in view: the side is known
 }
 /** The photo lives in memory only, and is let go as soon as it is not needed. */
 function dropPhoto() {
@@ -261,10 +270,16 @@ function drawGuide() {
   const svg = $('.guide');
   if (!svg) return;
   const box = svg.getBoundingClientRect(), at = guideAt(box.width, box.height, EDGE, FOOT);
+  if (M.spins(guide())) { const c = circleIn(box.width, box.height, EDGE), ring = (w, colour) => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="none" stroke="${colour}" stroke-width="${w}"/>`; svg.innerHTML = ring(7, '#0c2a3288') + ring(4, '#fff'); return; }
   svg.innerHTML = sketch(M.drawing(guide()), at, { id: 'g' });
 }
+/** Where the outline to turn stands on the stage: below the language button and above the ring and the two buttons. */
+const turnBox = ({ w, h }) => { const top = 40, foot = 164, r = Math.max(40, Math.min(w * 0.42, (h - top - foot) / 2)); return { x: w / 2, y: top + (h - top - foot) / 2, r }; };
+function turn(change) { state.marks = M.setTurn(state.marks, change); fitStage(); drawStage(); }
+const moveUnder = (by) => turn({ place: moveAim(state.view, state.marks.place, turnBox(state.view.stage), by) });
 function fitStage() {
   const box = $('.stage').getBoundingClientRect(), size = { w: box.width, h: box.height };
+  if (state.screen === 'turn') { state.view = aim(state.photo, size, state.marks.place, turnBox(size)); return; }
   if (state.screen === 'result' || state.screen === 'points') { if (!state.view || state.view.stage.w !== size.w || state.view.stage.h !== size.h) state.view = frameDial(size); return; }
   state.view = state.view ? refitView(state.view, size) : fitView(state.photo, size);
 }
@@ -275,6 +290,13 @@ function drawStage() {
   if (state.screen === 'layer') {
     lines.innerHTML = sketch(M.layerOutlines(m), onStage, { id: 'l', width: 1.6, tint: 0.6 })
       + M.layerLabels(m).map((l) => { const [x, y] = onStage(l); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="4" paint-order="stroke">${l.n}</text>`; }).join('');
+    return;
+  }
+  if (state.screen === 'turn') {
+    lines.innerHTML = sketch(M.drawing(m), onStage, { id: 't' });
+    const along = (m.spin + 180) / 360, knob = $('.ring circle');
+    knob.setAttribute('cx', 10 + 270 * along); knob.setAttribute('cy', 8 + 96 * along * (1 - along)); $('.ring').setAttribute('aria-valuenow', Math.round(m.spin));
+    $$('[data-hand]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.hand) === m.hand));
     return;
   }
   if (state.screen === 'result') { const now = dialNow(); lines.innerHTML = now ? drawDial(now) : ''; return; }
@@ -327,7 +349,7 @@ function place(key, u, v) {
 const local = (e) => { const b = $('.stage').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 
 app.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('.stage') || state.screen === 'result') return; // the result keeps its frame
+  if (!e.target.closest('.stage') || e.target.closest('.hands') || state.screen === 'result') return; // the result keeps its frame
   const [x, y] = local(e);
   e.target.closest('.stage').setPointerCapture?.(e.pointerId);
   fingers.set(e.pointerId, { x, y, at: e.timeStamp });
@@ -346,9 +368,11 @@ app.addEventListener('pointermove', (e) => {
     place(holding.key, holding.u, holding.v);
     const h = find(holding.key); holding.u = h.u; holding.v = h.v;
     drawStage(); drawLoupe(h);
-  } else if (fingers.size === 1) { state.view = pan(state.view, dx, dy); drawStage(); } else {
+  } else if (state.screen === 'turn' && fingers.size === 1) turn({ spin: state.marks.spin + (dx * 360) / ($('.ring').clientWidth * (270 / 290)) }); // the knob stays with the finger
+  else if (fingers.size === 1) { state.view = pan(state.view, dx, dy); drawStage(); } else {
     const other = [...fingers].find(([id]) => id !== e.pointerId)[1], was = Math.hypot(f.x - other.x, f.y - other.y), now = Math.hypot(x - other.x, y - other.y);
-    state.view = pan(zoomAt(state.view, (x + other.x) / 2, (y + other.y) / 2, now / Math.max(was, 1)), dx / 2, dy / 2); drawStage();
+    const mid = [(x + other.x) / 2, (y + other.y) / 2], by = now / Math.max(was, 1);
+    if (state.screen === 'turn') moveUnder({ x: mid[0], y: mid[1], dx: dx / 2, dy: dy / 2, by }); else { state.view = pan(zoomAt(state.view, ...mid, by), dx / 2, dy / 2); drawStage(); }
   }
   fingers.set(e.pointerId, { x, y, at: e.timeStamp });
 });
@@ -359,8 +383,10 @@ function release(keep) {
   holding = null; state.held = null; drawStage(); drawLoupe(null);
 }
 for (const type of ['pointerup', 'pointercancel']) app.addEventListener(type, (e) => { if (!fingers.delete(e.pointerId)) return; if (holding?.id === e.pointerId) release(type === 'pointerup'); });
-app.addEventListener('wheel', (e) => { if (!e.target.closest('.stage') || state.screen === 'result') return; e.preventDefault(); state.view = zoomAt(state.view, ...local(e), Math.exp(-e.deltaY / 400)); drawStage(); }, { passive: false });
+app.addEventListener('wheel', (e) => { if (!e.target.closest('.stage') || state.screen === 'result') return; e.preventDefault(); const by = Math.exp(-e.deltaY / 400), [x, y] = local(e); if (state.screen === 'turn') { moveUnder({ x, y, dx: 0, dy: 0, by }); return; } state.view = zoomAt(state.view, x, y, by); drawStage(); }, { passive: false });
 app.addEventListener('keydown', (e) => {
+  const way = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key];
+  if (way && e.target.closest('.ring')) { e.preventDefault(); turn({ spin: state.marks.spin + way }); return; }
   const key = e.target.dataset?.key, by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Enter: [0, 0], ' ': [0, 0] }[e.key];
   if (!key || !by) return;
   e.preventDefault();
@@ -381,7 +407,8 @@ const DO = {
   async take() {
     const video = $('video');
     if (!state.camera || !video.videoWidth) { document.getElementById('file-camera').click(); return; }
-    await usePhoto(await takePhoto(video), { aimed: true });
+    const { width: w, height: h } = $('.live').getBoundingClientRect(), place = fromAim(circleIn(w, h, EDGE), { w, h }, { w: video.videoWidth, h: video.videoHeight });
+    await usePhoto(await takePhoto(video), { aimed: true, place });
   },
   again() {
     if (state.marks && !state.marks.plan === !state.plan) state.guide = M.setOption(state.marks, state.marks.option); // the side chosen since
@@ -397,6 +424,8 @@ const DO = {
   },
   gap({ gap, state: s }) { const top = $('.gaps').scrollTop; state.marks = M.setGap(state.marks, Number(gap), s); show(); $('.gaps').scrollTop = top; $(`[data-gap="${gap}"][data-state="${s}"]`).focus(); },
   layer: () => show('layer'),
+  turn: () => show('turn'),
+  hand: ({ hand }) => turn({ hand: Number(hand) }),
   mark: () => show('mark'),
   reset() { state.marks = M.clear(state.marks); state.bad = null; state.message = null; show(); },
   check() {

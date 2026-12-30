@@ -1,9 +1,9 @@
 // What the person has marked so far. Every function returns a new state; nothing here draws.
 import { colourDistance, median } from './colour.js';
-import { axisOptions, follow, handlesOf, inside, outlines, startPose, withSeams } from './pose.js';
+import { axisOptions, follow, handlesOf, inside, outlines, startPose, turnedPose, withSeams } from './pose.js';
 import { PUZZLES, axisOf, blocks } from './puzzles.js';
 import { solve } from './solve.js';
-import { len, rotate, sub } from './vec.js';
+import { dot, len, rotate, sub } from './vec.js';
 
 // Corners to mark: at least 3 on every part, and 4 per part on average. With 3 + 3 the angle
 // was up to 7° off in tests; 5 + 3 is as good as 4 + 4.
@@ -20,7 +20,14 @@ export const axis = (m) => axisOf(m.puzzle, axisId(m));
 export const cuts = (m) => m.gaps.flatMap((g, i) => (g === 'aligned' ? [] : [i]));
 /** Parts next to a turned gap: the ones to mark. */
 const parts = (m) => { const c = cuts(m); return [...new Set(c.flatMap((g, i) => (m.gaps[g] === 'turned' ? [i, i + 1] : [])))]; };
-const fresh = (m) => ({ ...m, pins: [], pose: startPose(m.puzzle, axisOptions(m.puzzle)[m.option], cuts(m), turnedGaps(m)) });
+const fresh = (m) => { const o = axisOptions(m.puzzle)[m.option]; return { ...m, pins: [], pose: spins(m) ? turnedPose(o, m) : startPose(m.puzzle, o, cuts(m), turnedGaps(m)) }; };
+
+/** A Skewb that is off has the same shape on every axis, so its outline is turned to fit the photo; the others have sides to pick from. */
+export const spins = (m) => m.puzzle === 'skewb';
+const AS_SHOT = { hand: 1, spin: 0, place: { u: 0, v: 0, r: 0.2 } };
+/** change: { hand, spin, place }, as in turnedPose; place null: the middle of the photo. The points belong to the old outline, so they go. */
+export const setTurn = (m, change) => { const now = { ...m, ...change }; return fresh({ ...now, spin: ((((now.spin + 180) % 360) + 360) % 360) - 180, place: now.place ?? AS_SHOT.place }); };
+
 
 /**
  * plan: for a photo added to an earlier one. Layers keep the numbers of the first photo.
@@ -31,10 +38,12 @@ export function newMarks(puzzle, plan = null) {
   return setOption(m, sides(m)[0]);
 }
 /** Sides to choose from: all, or for an added photo only axes of the same kind. */
-export const sides = (m) => axisOptions(m.puzzle).flatMap((o, i) => (!m.plan || kindOf(m.puzzle, o) === m.plan.kind ? [i] : []));
+export const sides = (m) => spins(m) ? [0] : axisOptions(m.puzzle).flatMap((o, i) => (!m.plan || kindOf(m.puzzle, o) === m.plan.kind ? [i] : []));
 const kindOf = (puzzle, o) => axisOf(puzzle, o.axis).kind ?? 'a';
 export const axisKind = (m) => kindOf(m.puzzle, axisOptions(m.puzzle)[m.option]);
 export const swapNumbers = (m) => setOption({ ...m, flip: !m.flip }, m.option);
+/** Whether the first part is the one towards the camera. An outline turned by hand can show either. */
+export const firstIsNear = (m) => (spins(m) ? dot(axis(m).dir, m.pose.fwd) <= 0 : axisOptions(m.puzzle)[m.option].near);
 /** Which pair of layers a gap is, counted from the side seen in the first photo. */
 function pairNumber(m, gap) {
   const last = axis(m).cuts.length - 1, seen = axisOptions(m.puzzle)[m.option].near ? gap : last - gap;
@@ -49,7 +58,7 @@ export function setOption(m, index) {
     const shown = outlines(m.puzzle, o.axis, both, startPose(m.puzzle, o, both)).filter((f) => f.block === beyond && f.face !== null);
     return shown.reduce((n, f) => n + area(f.points), 0) >= ENOUGH_SEEN ? 'aligned' : 'hidden';
   });
-  const now = { puzzle: m.puzzle, plan: m.plan ?? null, flip: m.flip ?? false, option: index, gaps };
+  const now = { puzzle: m.puzzle, plan: m.plan ?? null, flip: m.flip ?? false, option: index, gaps, ...(spins(m) && { hand: m.hand ?? AS_SHOT.hand, spin: m.spin ?? AS_SHOT.spin, place: m.place ?? AS_SHOT.place }) };
   if (now.plan) now.gaps = gaps.map((g, i) => { const k = pairNumber(now, i); return now.plan.wanted.includes(k) ? 'turned' : now.plan.known.includes(k) ? 'hidden' : g; });
   return fresh(now);
 }

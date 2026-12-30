@@ -6,7 +6,7 @@ import { RULES } from '../src/rules.js';
 import * as M from '../src/marks.js';
 import * as R from '../src/result.js';
 import { dial } from '../src/dial.js';
-import { outlines } from '../src/pose.js';
+import { TURNED, outlines } from '../src/pose.js';
 import { fitView, frameView, toScreen } from '../src/view.js';
 
 const W = 3000, H = 4000;
@@ -65,7 +65,7 @@ test('readMarks numbers the pairs from the side in view', () => {
     const m = pinAll(M.setOption(M.newMarks(id), i)), r = R.readMarks(m, W, H);
     assert.ok(r.ok, `${id} ${i}`);
     assert.deepEqual(r.pairs.map((p) => p.k), m.gaps.map((_, k) => k));
-    assert.ok(Math.abs(r.pairs[0].angle - 20) < 0.3, `${id} ${i} ${r.pairs[0].angle}`);
+    assert.ok(Math.abs(r.pairs[0].angle - (id === 'skewb' ? TURNED : 20)) < 0.3, `${id} ${i} ${r.pairs[0].angle}`);
   });
 });
 test('readMarks passes on why points do not work', () => assert.equal(R.readMarks(M.newMarks('333'), W, H).problem, 'few-points'));
@@ -115,7 +115,7 @@ test('FR-009: the dial starts at the matching side of one layer and the needle e
     const back = { ...m, pose: { ...m.pose, turns: m.pose.turns.map((t, x) => (x === nearPart ? m.pose.turns[farPart] : t)) } };
     near(dial(back, gap, d.face).at(d.inner, 0), d.at(d.inner, 0), `${name} zero`);
     const turned = { ...m, pose: { ...m.pose, turns: m.pose.turns.map((t, x) => (x === farPart ? m.pose.turns[nearPart] : t)) } };
-    near(dial(turned, gap, d.face).at(d.inner, 0), d.at(d.inner, 20), `${name} needle`);
+    near(dial(turned, gap, d.face).at(d.inner, 0), d.at(d.inner, id === 'skewb' ? TURNED : 20), `${name} needle`);
     // the ring goes around the puzzle
     assert.ok(d.outer > d.inner, name);
   });

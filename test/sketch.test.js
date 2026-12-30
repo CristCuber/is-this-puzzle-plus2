@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/marks.js';
 import { PUZZLES } from '../src/puzzles.js';
-import { axisOptions, inside } from '../src/pose.js';
+import { inside } from '../src/pose.js';
 import { guideAt } from '../src/view.js';
 
 const IDS = Object.keys(PUZZLES);
@@ -13,11 +13,7 @@ const comparable = (id, i) => [-75, -60, -45, -30, -15, 15, 30, 45, 60, 75].filt
 }).length;
 
 test('FR-003: the side shown first can be measured, for every puzzle', () => {
-  for (const id of IDS) assert.ok(comparable(id, 0) >= 9, `${id}: colours can be compared in ${comparable(id, 0)} of 10 twists`);
-});
-test('FR-003: a Skewb side where one half hides the other comes last, and all sides are still there', () => {
-  const list = axisOptions('skewb'); assert.equal(list.length, 4); assert.equal(new Set(list.map((o) => o.axis)).size, 4);
-  const good = list.map((_, i) => comparable('skewb', i)); assert.equal(Math.min(...good), good.at(-1), good.join());
+  for (const id of IDS) if (!M.spins(M.newMarks(id))) assert.ok(comparable(id, 0) >= 9, `${id}: colours can be compared in ${comparable(id, 0)} of 10 twists`);
 });
 test('FR-003: the outline shows the pieces: lines on the outer faces, from edge to edge', () => {
   for (const id of IDS) for (const i of M.sides(M.newMarks(id))) {
