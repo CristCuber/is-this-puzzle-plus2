@@ -59,7 +59,7 @@
 
 แอปอยู่ใน `src/` เป็น JavaScript ล้วน ไม่มีขั้นตอน build เกณฑ์และเลขข้ออยู่ใน [src/rules.js](src/rules.js) ที่เดียว เมื่อ push ขึ้น `main` ระบบจะรันชุดทดสอบก่อน แล้วจึงขึ้น GitHub Pages
 
-ฟอนต์ K2D ใช้ตาม [SIL Open Font License](src/fonts/OFL.txt) ส่วนโค้ดของแอปยังไม่ได้กำหนด license
+โค้ดของแอปใช้ [MIT License](LICENSE) ส่วนฟอนต์ K2D ใช้ตาม [SIL Open Font License](src/fonts/OFL.txt)
 
 ## English
 
@@ -109,4 +109,4 @@ You need Node.js (GitHub Actions uses version 24). There are no packages to inst
 
 The app is in `src/`: plain JavaScript with no build step. The limits and Regulation numbers are only in [src/rules.js](src/rules.js). A push to `main` runs the tests first, then publishes to GitHub Pages.
 
-The K2D font is used under the [SIL Open Font License](src/fonts/OFL.txt). No licence has been chosen yet for the app's own code.
+The app's code is under the [MIT License](LICENSE). The K2D font is under the [SIL Open Font License](src/fonts/OFL.txt).

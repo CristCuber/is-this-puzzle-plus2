@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/.github/
+!/LICENSE
 !/README.md
 !/docs/
 !/package.json
