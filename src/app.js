@@ -7,6 +7,7 @@ import { layerNames, nextPhoto, readMarks, summarise } from './result.js';
 import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
+import { lastResult, restAfter } from './slip.js';
 import { startPicture } from './start-picture.js';
 import { band } from './verdict.js';
 import { aim, circleIn, dragStep, fitView, frameView, fromAim, guideAt, moveAim, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
@@ -27,6 +28,9 @@ const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages)
   pick: null,  // pair of layers on the dial
   step: 0,     // measurement on the points screen
   choosing: false }; // the phone's own camera or photo list is open, and a photo may come back from it
+const freePhoto = (photo) => URL.revokeObjectURL(photo.url);
+const rest = restAfter({ changed: (on) => app.classList.toggle('rest', on) }); // the lower buttons, just after a screen change
+const last = lastResult(freePhoto); // the result before this puzzle, until its first photo
 const t = (key, values) => translate(state.lang, key, values);
 const pairName = (k) => pairText(state.lang, k, M.pairNames(state.shots[0].marks) ?? layerNames(state.shots[0].marks));
 const summary = () => summarise(state.shots.map((s) => s.reading));
@@ -71,6 +75,7 @@ const SCREENS = {
   shoot: () => `<section class="screen shoot">${langButton()}
     <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
     <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg>
+      ${last.kept ? `<button class="back" data-do="back" aria-label="${t('add.back')}">${arrow('M8 4L3 9L8 14M3 9H13a5 5 0 0 1 0 10H9')}<span>${t('add.back')}</span></button>` : ''}
       ${M.sides(guide()).length > 1 ? `<div class="sides"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${sideText(guide())}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div>` : ''}</div>
     <div class="panel"><p class="note">${shootNote(guide())}</p>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
       <div class="actions"><button class="side" data-do="choose">${t('shoot.choose')}</button><button class="main" data-do="take">${t('shoot.take')}</button></div></div></section>`,
@@ -145,6 +150,7 @@ function show(screen = state.screen, { focus = screen !== state.screen, keep = f
   if (screen !== state.screen && !keep) state.message = null;
   if (screen !== state.screen && [screen, state.screen].some((x) => x === 'result' || x === 'points')) state.view = null;
   if (screen === 'result' || screen === 'points') openShot(screen);
+  if (screen !== state.screen) rest.start();
   state.screen = screen;
   document.documentElement.lang = state.lang;
   app.innerHTML = SCREENS[screen]();
@@ -177,9 +183,10 @@ async function usePhoto(blob, { aimed = false, place = null } = {}) {
   const url = URL.createObjectURL(blob), img = new Image();
   img.src = url;
   try { await img.decode(); if (!img.naturalWidth) throw new Error('empty'); } catch {
-    URL.revokeObjectURL(url); state.message = 'shoot.unreadable'; show('shoot', { keep: true }); return;
+    URL.revokeObjectURL(url); if (state.screen === 'shoot') { state.message = 'shoot.unreadable'; show('shoot', { keep: true }); } return;
   }
-  dropPhoto();
+  if (state.screen !== 'shoot') { URL.revokeObjectURL(url); return; } // went back while it was being opened
+  dropPhoto(); last.forget();
   const w = img.naturalWidth, h = img.naturalHeight, long = Math.max(w, h), k = Math.min(1, 1200 / long), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
@@ -192,7 +199,8 @@ function dropPhoto() {
   if (state.photo && !state.shots.some((s) => s.photo === state.photo)) URL.revokeObjectURL(state.photo.url);
   state.photo = null; state.marks = null; state.view = null;
 }
-function dropAll() { const { shots } = state; state.shots = []; dropPhoto(); shots.forEach((s) => URL.revokeObjectURL(s.photo.url)); Object.assign(state, { at: null, slot: null, plan: null, guide: null, pick: null, step: 0 }); }
+/** Clears the table for the next puzzle; the result can still be brought back. */
+function setAside() { const { shots, puzzle, pick } = state; dropPhoto(); last.keep({ shots, puzzle, pick }); Object.assign(state, { shots: [], at: null, slot: null, plan: null, guide: null, pick: null, step: 0 }); }
 /** The person has confirmed everything on this photo. */
 function finish() {
   const reading = readMarks(state.marks, state.photo.w, state.photo.h);
@@ -449,7 +457,8 @@ const DO = {
     if (state.shots.length) state.plan ??= nextPhoto(summary(), state.shots[0].marks);
     show('shoot');
   },
-  fresh() { dropAll(); show('shoot'); },
+  fresh() { setAside(); show('shoot'); },
+  back() { Object.assign(state, last.take(), { guide: null }); show('result'); },
   side({ by }) {
     const aiming = state.screen === 'shoot', m = aiming ? guide() : state.marks, list = M.sides(m), n = list.length, next = M.setOption(m, list[(list.indexOf(m.option) + Number(by) + n) % n]);
     if (aiming) { state.guide = next; $('.sides p').textContent = sideText(next); $('.note').textContent = shootNote(next); drawGuide(); return; } // the camera keeps running
@@ -479,13 +488,13 @@ const DO = {
   more() { state.plan = nextPhoto(summary(), state.shots[0].marks); dropPhoto(); show('shoot'); },
   edit() { reopen(); show('mark'); },
 };
-app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) DO[b.dataset.do](b.dataset); });
+app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(rest.on && b.closest('.actions, .last, .row'))) DO[b.dataset.do](b.dataset); });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('cancel', () => { state.choosing = false; });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('change', async (e) => { state.choosing = false; const [file] = e.target.files; e.target.value = ''; if (file) await usePhoto(file, { aimed: id === 'file-camera' }); });
 addEventListener('resize', () => { if ($('.stage')) { fitStage(); drawStage(); } else drawGuide(); });
 document.addEventListener('visibilitychange', () => { if (state.screen !== 'shoot') return; if (document.hidden) stopCamera(); else startCamera(); });
 
 /** Loading again is harmless while nothing is measured. On the camera only when coming back to it, not while aiming. */
-const free = (back) => !state.photo && !state.shots.length && !state.choosing && (state.screen === 'start' || state.screen === 'pick' || (back && state.screen === 'shoot'));
+const free = (back) => !state.photo && !state.shots.length && !state.choosing && (back ? ['start', 'pick', 'shoot'].includes(state.screen) : state.screen !== 'shoot' && !last.kept);
 const renew = keepNew({ sw: navigator.serviceWorker, page: document, idle: free, reload: () => location.reload() });
 show('start', { focus: false });

@@ -16,7 +16,7 @@ export const TEXT = {
     'colour.title': 'สองด้านนี้สีเดียวกันไหม', 'colour.top': 'ชั้นบน', 'colour.lower': 'ชั้นล่าง', 'colour.above': 'ด้านหนึ่งของรอย', 'colour.below': 'อีกด้านของรอย', 'colour.wrong': 'สีไม่คู่กัน', 'colour.right': 'ถูกแล้ว วัดมุม', 'colour.next': 'ถูกแล้ว รอยถัดไป', 'colour.back': 'แก้จุด', 'colour.unseen': 'ภาพนี้ไม่เห็นด้านที่ตรงกันของทั้งสองชั้น กด "สีไม่คู่กัน" เพื่อลองคู่อื่น หรือถ่ายใหม่', 'colour.gap': 'รอยที่ {n} จาก {all}',
     'colour.red': 'แดง', 'colour.orange': 'ส้ม', 'colour.yellow': 'เหลือง', 'colour.green': 'เขียว', 'colour.blue': 'น้ำเงิน', 'colour.white': 'ขาว', 'colour.purple': 'ม่วง', 'colour.unknown': 'ดูจากภาพ',
     'layer.swap': 'สลับเลขชั้น', 'layer.first': 'ภาพแรก', 'layer.same': 'เลขชั้นต้องตรงกับภาพแรก', 'layer.result': 'ดูผล',
-    'add.show': 'ถ่ายให้เห็น: {pairs}', 'add.how': 'เดินไปถ่ายอีกมุม อย่าแตะลูก', 'add.back': 'กลับไปผล',
+    'add.show': 'ถ่ายให้เห็น: {pairs}', 'add.how': 'เดินไปถ่ายอีกมุม อย่าแตะลูก', 'add.back': 'กลับไปผลเดิม',
     'name.top': 'ชั้นบน', 'name.middle': 'ชั้นกลาง', 'name.bottom': 'ชั้นล่าง', 'name.pair': '{a} กับ {b}',
     'result.ok': 'ไม่เกินเกณฑ์', 'result.plus2': '+2', 'result.dnf': 'DNF', 'result.unsure': 'ก้ำกึ่ง', 'result.unseen': 'เห็นไม่ครบ',
     'result.none': 'ไม่มีโทษ', 'result.none.inline': 'ไม่มีโทษ', 'result.or': 'หรือ', 'result.may': 'ยังเป็นไปได้: {list}',
