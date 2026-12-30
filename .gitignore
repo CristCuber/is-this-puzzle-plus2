@@ -2,6 +2,8 @@
 /*
 !/.gitignore
 !/.github/
+!/README.md
+!/docs/
 !/package.json
 !/serve.mjs
 !/stamp.mjs
