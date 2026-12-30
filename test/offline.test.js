@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { inflateSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { TEXT } from '../src/i18n.js';
 
@@ -32,6 +33,36 @@ test('NFR-004: the app can be put on the home screen', () => {
   for (const s of ['192x192', '512x512']) assert.ok(m.icons.some((i) => i.sizes === s), s);
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
   assert.equal(size(html.match(/rel="apple-touch-icon" href="([^"]+)"/)[1]), '180x180');
+});
+
+/** The pixels of an 8-bit PNG: (x, y) => [r, g, b, a]. */
+function pixels(file) {
+  const b = readFileSync(at(file)), w = b.readUInt32BE(16), n = { 2: 3, 6: 4 }[b[25]], parts = [];
+  assert.equal(b[24], 8, file); assert.ok(n, file); assert.equal(b[28], 0, file);
+  for (let i = 8; i < b.length; i += b.readUInt32BE(i) + 12) if (b.toString('latin1', i + 4, i + 8) === 'IDAT') parts.push(b.subarray(i + 8, i + 8 + b.readUInt32BE(i)));
+  const raw = inflateSync(Buffer.concat(parts)), row = w * n, h = raw.length / (row + 1), out = new Uint8Array(row * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < row; x++) {
+    const l = x < n ? 0 : out[y * row + x - n], u = y ? out[(y - 1) * row + x] : 0, c = x < n || !y ? 0 : out[(y - 1) * row + x - n];
+    const p = l + u - c, dl = Math.abs(p - l), du = Math.abs(p - u), dc = Math.abs(p - c);
+    out[y * row + x] = raw[y * (row + 1) + 1 + x] + [0, l, u, (l + u) >> 1, dl <= du && dl <= dc ? l : du <= dc ? u : c][raw[y * (row + 1)]];
+  }
+  return { w, h, at: (x, y) => { const i = (y * w + x) * n; return [out[i], out[i + 1], out[i + 2], n === 4 ? out[i + 3] : 255]; } };
+}
+test('the home screen icon keeps its drawing when the phone cuts it to a circle, and has no see-through part', () => {
+  const m = JSON.parse(read('manifest.webmanifest'));
+  for (const f of new Set([...m.icons.map((i) => i.src), 'icons/icon-180.png'])) {
+    const img = pixels(f), back = img.at(0, 0); let far = 0;
+    for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) {
+      const c = img.at(x, y); assert.equal(c[3], 255, `${f} ${x},${y}`);
+      if (c.some((v, i) => Math.abs(v - back[i]) > 8)) far = Math.max(far, Math.hypot(x + .5 - img.w / 2, y + .5 - img.h / 2) / img.w);
+    }
+    assert.ok(far > .3 && far <= .405, `${f}: drawing reaches ${far.toFixed(3)} of the width; a circle of 0.4 is safe`);
+  }
+});
+test('a browser tab gets the plainer icon, made at the size of a tab', () => {
+  const links = [...read('index.html').matchAll(/<link rel="icon" type="image\/png" sizes="(\d+)x\1" href="([^"]+)">/g)];
+  assert.deepEqual(links.map((l) => l[1]), ['16', '32']);
+  for (const [, s, f] of links) { const img = pixels(f); assert.deepEqual([img.w, img.h], [+s, +s]); assert.ok(!f.includes('icon-'), f); }
 });
 
 test('what the app remembers has its own name: other apps under the same github.io address share the storage', () => {
