@@ -9,7 +9,7 @@ import { add, cross, dot, len, rotate, scale } from './vec.js';
 const FOCAL = 0.75;        // focal length / long side of the photo, for a phone's 1x camera
 const FOCAL_SPREAD = 0.15; // how far off that may be (relative, 1 sigma)
 const MARKING = 0.018;     // how exactly a corner is marked, in puzzle units (0.5 mm on a 3x3)
-const BAD_FIT = 0.06;      // above this the marks do not belong to this shape
+const BAD_FIT = 0.1;       // above this the marks do not belong to this shape; a thumb on a phone makes about 0.08
 const HIDDEN_FACE = -0.25; // a face may look slightly turned away because of marking errors
 const TURN = 2 * Math.PI;
 
@@ -24,7 +24,7 @@ export function solve({ puzzle, axis: axisId, gaps, points, hidden = [], width, 
   const problem = { puzzle, axis };
   const first = fit(problem, marks);
   if (!first) return { ok: false, problem: 'few-points' };
-  if (first.rms > BAD_FIT || !first.plausible) return { ok: false, problem: 'bad-fit', worst: worstMark(problem, marks, first) };
+  if (first.rms > BAD_FIT || !first.plausible) return { ok: false, problem: 'bad-fit', worst: worstMark(problem, marks) };
   return { ok: true, rms: first.rms * first.unit * long, pairs: pairsOf(problem, axis, gaps, hidden, first) };
 }
 
@@ -42,15 +42,14 @@ function pairsOf({ puzzle }, axis, gaps, hidden, found) {
   });
 }
 
-/** The mark without which the others fit best. */
-function worstMark(problem, marks, found) {
+/** The mark without which the others fit, or null when no single one is to blame. */
+function worstMark(problem, marks) {
   let best = null;
   marks.forEach((m, i) => {
     const r = fit(problem, marks.filter((_, k) => k !== i));
-    if (r && r.plausible && (!best || r.rms < best.rms)) best = { rms: r.rms, m };
+    if (r && r.plausible && r.rms <= BAD_FIT && (!best || r.rms < best.rms)) best = { rms: r.rms, m };
   });
-  const m = best?.m ?? marks[found.farthest];
-  return { block: m.block, id: m.id };
+  return best && { block: best.m.block, id: best.m.id };
 }
 
 function fit({ puzzle, axis }, all) {
@@ -72,7 +71,6 @@ function fit({ puzzle, axis }, all) {
   return {
     order, unit, plausible: s.plausible,
     rms: Math.sqrt(miss.reduce((n, d) => n + d * d, 0) / marks.length) / unit,
-    farthest: all.indexOf(all.find((m) => m.block === marks[miss.indexOf(Math.max(...miss))].block && m.id === marks[miss.indexOf(Math.max(...miss))].id)),
     angles: [0, ...s.p.slice(7)],
     error: (a, b) => {
       const g = s.p.map((_, i) => (i === 6 + a && a ? 1 : 0) - (i === 6 + b && b ? 1 : 0));

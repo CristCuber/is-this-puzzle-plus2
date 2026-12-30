@@ -23,12 +23,14 @@ const nxn = (n) => ({
   axes: axes(half(cubeFaces), Array.from({ length: n - 1 }, (_, i) => 1 - (2 * (i + 1)) / n), 90),
 });
 
+// space: how far the edges of two parts stay from the cut between them, because pieces are rounded there.
+// Skewb: from 14 corners marked on one real puzzle; without it the cut corners of both parts nearly coincide at 60°.
 export const PUZZLES = {
   222: nxn(2), 333: nxn(3), 444: nxn(4), 555: nxn(5), 666: nxn(6), 777: nxn(7),
   minx: { faces: solid(dodecaFaces), axes: axes(half(dodecaFaces), [0.7, -0.7], 72) }, // assumed
   // A corner is 3 from the centre and the opposite face 1 on the other side: three equal layers.
   pyram: { faces: solid(tetraFaces), axes: axes(tetraFaces.map((n) => scale(n, -1)), [5 / 3, 1 / 3], 120) },
-  skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120) },
+  skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120), space: 0.06 },
   fto: { faces: solid(octaFaces), axes: axes(half(octaFaces), [1 / 3, -1 / 3], 120) },
   sq1: {
     faces: solid(cubeFaces),
@@ -52,14 +54,14 @@ export function axisOf(puzzle, axisId) {
  * aligned stay one block, so nobody has to mark all layers of a 7x7.
  */
 export function blocks(puzzle, axisId, gaps) {
-  const axis = axisOf(puzzle, axisId), { faces } = PUZZLES[puzzle];
+  const axis = axisOf(puzzle, axisId), { faces, space = 0 } = PUZZLES[puzzle];
   const cutAt = [...new Set(gaps)].sort((a, b) => a - b);
   if (cutAt.some((g) => !(g in axis.cuts))) throw new RangeError(`${puzzle} has no gap ${gaps}`);
   const ends = [-1, ...cutAt, axis.cuts.length];
   return ends.slice(1).map((end, i) => {
     const start = ends[i], planes = faces.map((f, k) => ({ ...f, id: `f${k}`, face: k }));
-    if (start >= 0) planes.push({ n: axis.dir, d: axis.cuts[start], id: `g${start}` });
-    if (end < axis.cuts.length) planes.push({ n: scale(axis.dir, -1), d: -axis.cuts[end], id: `g${end}` });
+    if (start >= 0) planes.push({ n: axis.dir, d: axis.cuts[start] - space, id: `g${start}` });
+    if (end < axis.cuts.length) planes.push({ n: scale(axis.dir, -1), d: -axis.cuts[end] - space, id: `g${end}` });
     return { layers: Array.from({ length: end - start }, (_, k) => start + 1 + k), points: corners(planes) };
   });
 }

@@ -195,7 +195,7 @@ function finish() {
   Object.assign(state, { slot: null, plan: null, pick: null });
   show('result');
 }
-function refuse(r) { state.bad = r.worst ?? null; state.message = r.problem === 'bad-fit' ? 'mark.bad' : 'mark.few'; show('mark', { keep: true }); }
+function refuse(r) { state.bad = r.worst ?? null; state.message = r.problem !== 'bad-fit' ? 'mark.few' : r.worst ? 'mark.bad' : 'mark.badall'; show('mark', { keep: true }); }
 /** Without its reading a photo no longer counts, until it is confirmed again. */
 function reopen() { const [shot] = state.shots.splice(state.at, 1); state.slot = state.at; state.at = null; state.photo = shot.photo; state.marks = shot.marks; }
 
