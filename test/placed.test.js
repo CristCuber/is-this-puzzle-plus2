@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as M from '../src/marks.js';
 import { axisOptions, startPose } from '../src/pose.js';
 import { labelSpots } from '../src/labels.js';
-import { findInBackground } from '../src/finder.js';
+import { waysToLook } from '../src/find.js';
+import { findFirst, findInBackground } from '../src/finder.js';
+import { PUZZLES } from '../src/puzzles.js';
 import { aimedPose, fromGuide, guideAt } from '../src/view.js';
 import { TEXT } from '../src/i18n.js';
 
@@ -83,6 +85,32 @@ test('FR-004: stopping it frees the worker, and nothing comes back afterwards', 
   const w = fake(), job = findInBackground(picture(), {}, { make: () => w }); let came = false; job.done.then(() => { came = true; });
   job.stop(); job.stop(); w.onmessage?.({ data: { sure: true } }); await new Promise((r) => setImmediate(r));
   assert.equal(w.ended, 1); assert.equal(came, false);
+});
+const tick = () => new Promise((r) => setImmediate(r)), LOADED = { data: { loaded: true } };
+const two = async () => { const ws = [fake(), fake()], job = findFirst(picture(), [{ all: false }, { all: true }], { make: () => ws.find((w) => !w.sent.length) }); ws[0].onmessage(LOADED); await tick(); return { ws, job }; };
+test('NFR-004: the second search starts when the first has loaded: offline, WebKit cannot load two at the same moment', async () => {
+  const ws = [fake(), fake()], start = () => findFirst(picture(), [{ all: false }, { all: true }], { make: () => ws.find((w) => !w.sent.length) });
+  const job = start(); await tick(); assert.deepEqual(ws.map((w) => w.sent.length), [1, 0]);
+  ws[0].onmessage(LOADED); await tick(); assert.deepEqual(ws.map((w) => w.sent.length), [1, 1]); assert.deepEqual(ws.map((w) => w.ended), [0, 0]);
+  job.stop();
+  const bad = [fake(), fake()], b = findFirst(picture(), [{}, {}], { make: () => bad.find((w) => !w.sent.length) }); bad[0].onerror({ preventDefault() {} }); await tick(); assert.equal(bad[1].sent.length, 1); // the first did not load
+  bad[1].onmessage({ data: { sure: true } }); assert.deepEqual(await b.done, { sure: true });
+  const gone = [fake(), fake()], c = findFirst(picture(), [{}, {}], { make: () => gone.find((w) => !w.sent.length) }); c.stop(); gone[0].onmessage?.(LOADED); await tick(); assert.equal(gone[1].sent.length, 0); // stopped before it started
+});
+test('FR-004: two searches: the first sure answer counts, and the other search ends', async () => {
+  const { ws, job } = await two();
+  assert.deepEqual(ws.map((w) => w.sent[0][0].task.all), [false, true]); assert.notEqual(ws[0].sent[0][0].picture.data, ws[1].sent[0][0].picture.data); // each has the photo to itself
+  ws[0].onmessage({ data: { sure: false, n: 0 } }); await tick(); assert.equal(ws[1].ended, 0);
+  ws[1].onmessage({ data: { sure: true, n: 1 } });
+  assert.deepEqual(await job.done, { sure: true, n: 1 }); assert.deepEqual(ws.map((w) => w.ended), [1, 1]);
+  const b = await two(); b.ws[1].onmessage({ data: { sure: true, n: 1 } }); assert.equal((await b.job.done).n, 1); assert.equal(b.ws[0].ended, 1);
+});
+test('FR-004: two searches: nothing when neither is sure, and stopping ends both', async () => {
+  const { ws, job } = await two(); ws[0].onerror({ preventDefault() {} }); ws[1].onmessage({ data: { sure: false } }); assert.equal(!!(await job.done)?.sure, false);
+  const b = await two(); let came = false; b.job.done.then(() => { came = true; }); b.job.stop(); await tick(); assert.deepEqual(b.ws.map((w) => w.ended), [1, 1]); assert.equal(came, false);
+});
+test('FR-004: cubes are looked for on the chosen side and on every side; for the others every side is enough', () => {
+  for (const id of Object.keys(PUZZLES)) assert.deepEqual(waysToLook(id), /^\d+$/.test(id) ? [{ all: false }, { all: true }] : [{ all: true }], id);
 });
 test('FR-004: the new screens have their words, in both languages', () => {
   for (const s of [TEXT.th, TEXT.en]) for (const k of ['find.title', 'find.detail', 'find.layer', 'find.mark', 'find.turn', 'check.title', 'check.tip', 'check.more', 'none.layer', 'none.mark', 'none.turn']) assert.ok(s[k]?.trim(), k);

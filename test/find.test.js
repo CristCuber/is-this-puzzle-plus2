@@ -50,9 +50,14 @@ test('FR-004: Square-1 off along its slash: found from any side, with only the c
   assert.ok(Math.abs(got - 70) < 3, `${got}`);
   assert.ok(Math.abs(found.turn.twist) > 40 && [1, -1].includes(found.turn.end) && Number.isFinite(found.turn.spin)); // for the outline turned by hand
 });
-test('FR-004: not sure of a picture without the puzzle, or with another side chosen', () => {
+test('FR-004: looking on the chosen side only: found there, and not sure when it is another side, or when nothing is off', () => {
+  const one = (puzzle, twist, aim) => findPuzzle(draw(puzzle, 0, [0], poseOf(puzzle, 0, [0], { twists: [twist] })), { puzzle, option: aim, start: start(puzzle, aim), all: false });
+  const a = one('222', 38, 0); assert.ok(a.sure, `${a.cost} ${a.lead}`); assert.deepEqual([a.option, a.gaps], [0, [0]]);
+  assert.equal(one('333', 52, 1).sure, false);
+  assert.equal(one('222', 0.3, 0).sure, false);
+});
+test('FR-004: not sure of a picture without the puzzle', () => {
   assert.equal(findPuzzle(draw('333', 0, [0], null, { nothing: true }), { puzzle: '333', option: 0, start: start('333', 0) }).sure, false);
-  assert.equal(search('333', 0, [0], [52], 1).found.sure, false);
 });
 test('FR-004: two layers off that it cannot tell apart: it says so instead of guessing', () => {
   const s = search('333', 0, [0, 1], [40, 25]);

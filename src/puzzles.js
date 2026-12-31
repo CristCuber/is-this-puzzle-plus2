@@ -91,3 +91,6 @@ export function visiblePoints(puzzle, block, axis, angle, eye) {
     return q.faces.some((f) => dot(rotate(faces[f].n, axis.dir, angle), toEye) > 1e-9);
   });
 }
+
+/** The puzzle to start with: the one measured last, or 3x3. */
+export const firstPuzzle = (saved) => (Object.hasOwn(PUZZLES, saved ?? '') ? saved : '333');

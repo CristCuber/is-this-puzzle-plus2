@@ -81,3 +81,12 @@ test('the start screen can show a version that people can read out', () => {
 test('the server on the computer sends the guide pictures as pictures', async () => {
   assert.match(readFileSync(new URL('../serve.mjs', import.meta.url), 'utf8'), /'\.webp': 'image\/webp'/); assert.ok(fileFor);
 });
+
+test('FR-015: opened while measuring, the guide leads back to the measurement and not to the start', () => {
+  for (const lang of LANGS) for (const at of ['list', ...PAGES.keys()]) {
+    const html = guideScreen(at, lang, '', { measuring: true });
+    assert.doesNotMatch(html, /data-do="home"/); assert.ok(!html.includes(translate(lang, 'guide.home')), `${at}`);
+    if (at === 'list' || PAGES[at].topic !== 'steps' || PAGES[at].step === 4) assert.ok(html.includes(`data-do="leave">${translate(lang, 'guide.return')}`), `${at}`);
+    assert.equal([...html.matchAll(/class="main"/g)].length, at === 'list' ? 0 : 1);
+  }
+});

@@ -3,3 +3,4 @@ import { findPuzzle } from './find.js';
 import { secondSide } from './second.js';
 
 onmessage = ({ data: { picture, task } }) => postMessage(task.second ? secondSide(picture, task) : findPuzzle(picture, task));
+postMessage({ loaded: true });

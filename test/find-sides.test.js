@@ -11,7 +11,7 @@ import { H, W, apart, draw, drawSides, poseOf, sampler } from './draw.js';
 const start = (puzzle, option) => M.setOption(M.newMarks(puzzle), option).pose;
 // The side is easy to choose wrong on these shapes, and the first one offered is often not the one that is off.
 const byLayer = (puzzle, option, pose, gap) => { const { dir, cuts } = axisOf(puzzle, axisOptions(puzzle)[option].axis), s = cuts[gap] < 0 ? -1 : 1; return { looks: [pose.right, pose.down, pose.fwd].map((v) => s * dot(v, dir)), depth: Math.abs(cuts[gap]) }; };
-for (const [puzzle, option, gap, twist, aim] of [['minx', 1, 0, 40, 0], ['minx', 0, 0, 33, 2], ['pyram', 2, 1, 50, 0], ['fto', 1, 0, 44, 0]]) {
+for (const [puzzle, option, gap, twist, aim] of [['minx', 1, 0, 40, 0], ['minx', 0, 0, 33, 2], ['pyram', 2, 1, 50, 0], ['fto', 1, 0, 44, 0], ['222', 1, 0, 35, 0], ['333', 2, 0, 40, 0], ['333', 0, 1, -28, 1], ['555', 1, 1, 34, 0]]) {
   test(`FR-004: ${puzzle}: found although another side was chosen (${option}, not ${aim})`, () => {
     const pose = poseOf(puzzle, option, [gap], { twists: [twist] }), picture = draw(puzzle, option, [gap], pose), f = findPuzzle(picture, { puzzle, option: aim, start: start(puzzle, aim) });
     assert.ok(f.sure, `${f.cost} ${f.lead}`); assert.equal(f.gaps.length, 1);
@@ -19,7 +19,7 @@ for (const [puzzle, option, gap, twist, aim] of [['minx', 1, 0, 40, 0], ['minx',
     assert.ok(dot(want.looks, got.looks) > 0.97 && Math.abs(want.depth - got.depth) < 0.01, 'the same layer');
     const m = M.placed(M.newMarks(puzzle), f, sampler(picture)); assert.equal(m.option, f.option);
     const r = M.solveMarks(m, W, H); assert.ok(r.ok, r.problem);
-    assert.ok(apart(puzzle, option, twist, r.pairs[f.gaps[0]].angle) < 4, `${r.pairs.map((p) => p.angle)}`);
+    assert.ok(apart(puzzle, option, Math.abs(twist), r.pairs[f.gaps[0]].angle) < 4, `${r.pairs.map((p) => p.angle)}`);
     // layer 1 is the one on the side towards the camera, as on an outline that a person places
     if (puzzle !== 'pyram') assert.equal(dot(axisOf(puzzle, axisOptions(puzzle)[f.option].axis).dir, f.pose.fwd) <= 0, axisOptions(puzzle)[f.option].near);
   });

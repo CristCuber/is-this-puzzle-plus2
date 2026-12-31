@@ -4,8 +4,9 @@ import { TEXT, dateText, firstLanguage, outcomesText, pairText, translate } from
 import { guideAt, fitView, refitView, reachable, toPhoto, toScreen, zoomAt, pan, dragStep } from '../src/view.js';
 import { colourName, colourDistance, median } from '../src/colour.js';
 import { openCamera } from '../src/camera.js';
-import { newMarks, outline } from '../src/marks.js';
-import { PUZZLES } from '../src/puzzles.js';
+import { GUIDE } from '../src/guide.js';
+import { newMarks, outline, progress } from '../src/marks.js';
+import { PUZZLES, firstPuzzle } from '../src/puzzles.js';
 import { fileFor } from '../serve.mjs';
 
 test('FR-013: both languages have the same texts, none empty or left to fill in', () => {
@@ -113,4 +114,15 @@ test('FR-003: the outline on the camera is inside the clear part of the picture,
     assert.ok(Math.min(...ys) >= 26 && Math.max(...ys) <= h - 26, `${id} ${w}x${h} down ${Math.min(...ys)} ${Math.max(...ys)}`);
     assert.ok(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) > 0.6 * Math.min(w, h - 52), `${id} ${w}x${h} too small`);
   }
+});
+
+test('FR-001: the app starts with the puzzle that was measured last, or 3x3', () => {
+  for (const id of Object.keys(PUZZLES)) assert.equal(firstPuzzle(id), id);
+  for (const x of [null, undefined, '', 'clock', 'toString']) assert.equal(firstPuzzle(x), '333');
+});
+test('FR-005: the app does not promise that 3 points on each part are enough when it asks for more', () => {
+  const m = newMarks('333'), need = progress(m).left / progress(m).blocks.length;
+  assert.equal(need, 4);
+  for (const s of [TEXT.th['mark.tip'], TEXT.en['mark.tip']]) { assert.match(s, /4/); assert.doesNotMatch(s, /3/); }
+  for (const lang of ['th', 'en']) { const s = GUIDE[lang].place.list.join(' '); assert.match(s, /4/); assert.doesNotMatch(s, /3 (จุด|on each)/); }
 });

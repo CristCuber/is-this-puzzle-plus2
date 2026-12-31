@@ -1,13 +1,16 @@
+import { above, keepBack, level } from './back.js';
 import { closeCamera, openCamera, takePhoto } from './camera.js';
 import { colourName } from './colour.js';
+import { compare, nextPairing } from './compare.js';
 import { bar, comparedFaces, dial, isFlat } from './dial.js';
-import { canFind } from './find.js';
-import { findInBackground } from './finder.js';
-import { guideScreen, turnPage } from './guide.js';
+import { canFind, waysToLook } from './find.js';
+import { findFirst, findInBackground } from './finder.js';
+import { guideScreen, topicPage, turnPage } from './guide.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import { labelSpots } from './labels.js';
 import * as M from './marks.js';
 import { canAdd, layerNames, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
+import { firstPuzzle } from './puzzles.js';
 import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
@@ -20,23 +23,28 @@ import { aim, aimedPose, circleIn, dragStep, fitView, frameView, fromAim, fromGu
 
 const NAMES = { 222: '2x2', 333: '3x3', 444: '4x4', 555: '5x5', 666: '6x6', 777: '7x7', minx: 'Megaminx', pyram: 'Pyraminx', skewb: 'Skewb', sq1: 'Square-1', fto: 'FTO' };
 const PICK = ['222', '333', '444', '555', '666', '777', 'minx', 'pyram', 'skewb', 'sq1', 'fto'];
-const SLANT = 82, EDGE = 26, FOOT = 48, REACH = 40, LOUPE_ZOOM = 4, MARGIN = 36, LOOK = { aimed: 960, any: 1440 }, WAIT = 6000; // screen pixels; loupe: times the zoom of the stage
+const SLANT = 82, EDGE = 26, FOOT = 48, REACH = 40, LOUPE_ZOOM = 4, MARGIN = 22, ROOM = 34, LOOK = { aimed: 960, any: 1440 }, WAIT = 6000; // screen pixels; ROOM: between a circle and the next mark; loupe: times the zoom of the stage
 const app = document.getElementById('app'), $ = (s) => app.querySelector(s), $$ = (s) => [...app.querySelectorAll(s)];
 
-let saved = null;
-try { saved = localStorage.getItem('is-this-plus2-lang'); } catch { /* private window: just not remembered */ }
-const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages), puzzle: '333', photo: null, marks: null, view: null, camera: null, message: null, bad: null, gapAt: 0, held: null,
+const recall = (key) => { try { return localStorage.getItem(`is-this-plus2-${key}`); } catch { return null; } }; // private window: just not remembered
+const remember = (key, value) => { try { localStorage.setItem(`is-this-plus2-${key}`, value); } catch { /* not remembered */ } };
+const state = { screen: 'start', lang: firstLanguage(recall('lang'), navigator.languages), puzzle: firstPuzzle(recall('puzzle')), photo: null, marks: null, view: null, camera: null, message: null, bad: null, gapAt: 0, held: null,
   shots: [],   // finished photos: { photo, marks, reading, other: 'off' or 'aligned' when a person was asked about another side }
   at: null,    // the finished photo being looked at
   slot: null,  // where a photo that is open for changes goes back to
+  undo: null,  // that photo as it was in the result
   plan: null,  // what a photo to add has to show
   page: 'list', // the page of the guide that people read, see guide.js
+  from: 'start', // the screen the guide was opened from
+  note: null,  // the message that was there
+  direct: false, // the page was opened by itself, not from the list
   guide: null, // the side chosen on the camera, as marks without points
   pick: null,  // pair of layers on the dial
   step: 0,     // measurement on the points screen
   search: null, // the app is looking for the corners: { done, stop }
   other: null, // it is looking for another side that is off: { done, stop, photo, found }
   labels: [],  // layer numbers on found points: [{ n, u, v }]
+  pairs: null, // the circles to compare the colours of, see compare.js
   choosing: false }; // the phone's own camera or photo list is open, and a photo may come back from it
 const freePhoto = (photo) => URL.revokeObjectURL(photo.url);
 const rest = restAfter({ changed: (on) => app.classList.toggle('rest', on) }); // the lower buttons, just after a screen change
@@ -65,11 +73,19 @@ const sideText = (m) => { const list = M.sides(m); if (m.puzzle === 'sq1') retur
 const gapName = (g) => (M.slides(state.marks) ? t('side.slash') : t('layer.gap', g));
 const shootNote = (m) => (M.slides(m) ? t('shoot.halves') : M.spins(m) ? t('shoot.circle') : state.plan ? t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') }) : t('shoot.hint'));
 
+/** The puzzle with the app's points on it is checked in one go, colours too, when the app can name them. */
+const allAtOnce = () => !!state.marks.auto && !!state.pairs?.agreed;
+const letters = (pair) => `<span class="same">${pair.spots.map((q) => `<i style="background: rgb(${q.colour.map(Math.round).join()})">${q.letter}</i>`).join('')}<b>${t(`colour.${pair.name}`)}</b></span>`;
 /** What the app says about every pair of layers, for the person to agree with. More than one aligned pair shares a line. */
 function foundList() {
-  const list = M.gapList(state.marks), line = (name, s) => `<li class="gap"><span class="name">${name}</span><span class="is ${s}">${t(`layer.${s}`)}</span></li>`;
-  return `<ul class="found">${['turned', 'aligned', 'hidden'].map((s) => { const mine = list.filter((g) => g.state === s); return s !== 'turned' && mine.length > 1 ? line(t('check.more', { n: mine.length }), s) : mine.map((g) => line(gapName(g), s)).join(''); }).join('')}</ul>`;
+  const list = M.gapList(state.marks), line = (name, s, more = '') => `<li><span class="name">${name}</span><span class="is ${s}">${t(`layer.${s}`)}</span>${more}</li>`;
+  return `<ul class="found">${['turned', 'aligned', 'hidden'].map((s) => { const mine = list.filter((g) => g.state === s); return s !== 'turned' && mine.length > 1 ? line(t('check.more', { n: mine.length }), s) : mine.map((g) => line(gapName(g), s, s === 'turned' && allAtOnce() ? letters(state.pairs.list.find((p) => p.gap === g.gap)) : '')).join(''); }).join('')}</ul>`;
 }
+/** The part of the check screen that follows the points. */
+const checked = () => { const all = allAtOnce(); return `<h1 tabindex="-1">${t(all ? 'check.all' : 'check.title')}</h1><p>${t(!all ? 'check.tip' : state.pairs.list.length > 1 ? 'check.two' : 'check.one')}</p>${foundList()}`; };
+const checkLinks = () => `${M.spins(state.marks) ? `<button class="link" data-do="turn">${t('mark.turn')}</button>` : `<button class="link" data-do="layer">${t('mark.layer')}</button>`}${allAtOnce() ? `<button class="link" data-do="wrong">${t('check.wrong')}</button>` : ''}`;
+/** Why the app placed nothing, and how to do it by hand. */
+const placedNothing = () => (/^none\./.test(state.message ?? '') ? `<button class="link" data-do="help" data-at="${topicPage(state.message === 'none.turn' ? 'turn' : 'place')}">${t(state.message === 'none.turn' ? 'guide.turn' : 'guide.place')}</button>` : '');
 /** The first photo with its layer numbers, to number an added photo the same way. */
 function firstPhoto() {
   const { photo, marks } = state.shots[0], px = (q) => [q.u * photo.long + photo.w / 2, q.v * photo.long + photo.h / 2], faces = M.layerOutlines(marks), all = faces.flatMap((f) => f.points.map(px));
@@ -84,9 +100,9 @@ const SCREENS = {
     <div class="panel"><h2>${t('start.warning')}</h2><p>${t('start.detail')}</p>
       <div class="actions"><button class="side" data-do="topics">${t('guide.title')}</button><button class="main" data-do="begin">${t('start.go')}</button></div></div></section>`,
 
-  read: () => guideScreen(state.page, state.lang, langButton()),
+  read: () => guideScreen(state.page, state.lang, langButton(), { measuring: state.from !== 'start' }),
 
-  pick: () => `<section class="screen pick">${langButton()}<h1 tabindex="-1">${t('pick.title')}</h1>
+  pick: () => `<section class="screen pick">${langButton()}<div class="with-back"><button class="round" data-do="begin" aria-label="${t('pick.back')}">${arrow('M14 4L7 11L14 18')}</button><h1 tabindex="-1">${t('pick.title')}</h1></div>
     <ul>${PICK.map((id) => `<li><button data-do="puzzle" data-id="${id}" aria-pressed="${id === state.puzzle}" lang="en">${NAMES[id]}</button></li>`).join('')}</ul></section>`,
 
   shoot: () => `<section class="screen shoot">${langButton()}
@@ -94,7 +110,7 @@ const SCREENS = {
     <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg>
       ${last.kept ? `<button class="back" data-do="back" aria-label="${t('add.back')}">${arrow('M8 4L3 9L8 14M3 9H13a5 5 0 0 1 0 10H9')}<span>${t('add.back')}</span></button>` : ''}
       ${M.sides(guide()).length > 1 ? `<div class="sides"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${sideText(guide())}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div>` : ''}</div>
-    <div class="panel"><p class="note">${shootNote(guide())}</p>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
+    <div class="panel"><div class="row tell"><p class="note">${shootNote(guide())}</p><button class="link" data-do="topics">${t('guide.title')}</button></div>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
       <div class="actions"><button class="side" data-do="choose">${t('shoot.choose')}</button><button class="main" data-do="take">${t('shoot.take')}</button></div></div></section>`,
 
   find: () => `<section class="screen find">${stage()}
@@ -105,7 +121,7 @@ const SCREENS = {
     const added = !!state.marks.plan, enough = M.saysEnough(state.marks), marking = M.canMark(state.marks);
     const choice = (g, s) => `<button data-do="gap" data-gap="${g.gap}" data-state="${s}" aria-pressed="${g.state === s}">${t(`layer.${s}`)}</button>`;
     return `<section class="screen layer">${langButton()}${stage()}${added ? firstPhoto() : ''}
-      <div class="panel"><h1 tabindex="-1">${t('layer.title')}</h1>${state.message ? `<p class="warn" role="status">${t(state.message)}</p>` : `<p class="hint">${t(added ? 'layer.same' : 'layer.hint')}</p>`}
+      <div class="panel"><h1 tabindex="-1">${t('layer.title')}</h1>${state.message ? `<div class="warn"><p role="status">${t(state.message)}</p>${placedNothing()}</div>` : `<p class="hint">${t(added ? 'layer.same' : 'layer.hint')}</p>`}
         <div class="stepper"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${sideText(state.marks)}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div>
         <div class="gaps">${M.gapList(state.marks).map((g) => `<div class="gap" role="group" aria-label="${gapName(g)}"><span class="name">${gapName(g)}</span><div class="choices">${['turned', 'aligned', 'hidden'].map((s) => choice(g, s)).join('')}</div></div>`).join('')}</div>
         ${added ? `<button class="link" data-do="swap">${t('layer.swap')}</button>` : ''}
@@ -116,20 +132,20 @@ const SCREENS = {
   turn: () => `<section class="screen turn">${langButton()}${stage(`<div class="ring" role="slider" tabindex="0" aria-label="${t('turn.slider')}" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 290 44" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8Q145 56 280 8" stroke="${C.ink}" stroke-width="8"/><path d="M10 8Q145 56 280 8M13 24L10 8L26 6M277 24L280 8L264 6" stroke="#fff" stroke-width="4"/></g><circle r="12" fill="${C.within}" stroke="${C.ink}" stroke-width="3"/></svg></div>
       ${M.slides(state.marks) ? `<button class="over" data-do="over">${t('turn.over')}</button><div class="twist" role="slider" tabindex="0" aria-label="${t('turn.twist')}" aria-valuemin="-180" aria-valuemax="180"><b>${t('turn.twist')}</b><svg viewBox="0 0 290 36" aria-hidden="true"><path d="M20 18H270" stroke="${C.ink}" stroke-width="9" stroke-linecap="round"/><path d="M20 18H270M145 9V27" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cy="18" r="14" fill="${C.within}" stroke="${C.ink}" stroke-width="3"/></svg></div>`
     : `<div class="hands" role="group">${[[-1, 'left'], [1, 'right']].map(([hand, name]) => `<button data-do="hand" data-hand="${hand}" aria-pressed="${state.marks.hand === hand}">${t(`turn.${name}`)}</button>`).join('')}</div>`}`)}
-    <div class="panel"><h1 tabindex="-1">${t('turn.title')}</h1>${state.message ? `<p class="warn" role="status">${t(state.message)}</p>` : ''}<p>${t(M.slides(state.marks) ? 'turn.slide' : 'turn.hint')}</p>
+    <div class="panel"><h1 tabindex="-1">${t('turn.title')}</h1>${state.message ? `<div class="warn"><p role="status">${t(state.message)}</p>${placedNothing()}</div>` : ''}<p>${t(M.slides(state.marks) ? 'turn.slide' : 'turn.hint')}</p>
       <div class="actions">${M.sides(state.marks).length > 1 ? `<button class="side" data-do="layer">${t('mark.layer')}</button>` : `<button class="side" data-do="again">${t('layer.again')}</button>`}<button class="main" data-do="mark">${t('layer.next')}</button></div></div></section>`,
 
-  mark: () => `<section class="screen mark">${stage()}
-    <div class="panel"><div class="row"><h1 tabindex="-1">${t(state.marks.auto ? 'check.title' : 'mark.title')}</h1></div><p>${t(state.marks.auto ? 'check.tip' : 'mark.tip')}</p>
-      ${state.marks.auto ? foundList() : `<div class="row"><p class="counts" role="status"></p><button class="link" data-do="reset">${t('mark.reset')}</button></div>`}
-      <p class="warn" role="alert" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
-      <div class="actions">${M.spins(state.marks) ? `<button class="side" data-do="turn">${t('mark.turn')}</button>` : `<button class="side" data-do="layer">${t('mark.layer')}</button>`}<button class="main" data-do="check"></button></div></div></section>`,
+  mark: () => `<section class="screen mark ${state.marks.auto ? 'found-by-app' : ''}">${stage()}
+    <div class="panel">${state.marks.auto ? `<div class="checked">${checked()}</div>` : `<h1 tabindex="-1">${t('mark.title')}</h1><p>${t('mark.tip')}</p><div class="row"><p class="counts" role="status"></p><button class="link" data-do="reset">${t('mark.reset')}</button></div>`}
+      <div class="warn" ${state.message ? '' : 'hidden'}><p role="alert">${state.message ? t(state.message) : ''}</p>${placedNothing()}</div>
+      ${state.marks.auto ? `<div class="row links">${checkLinks()}</div>` : ''}
+      <div class="actions">${state.marks.auto ? `<button class="side" data-do="again">${t('layer.again')}</button>` : M.spins(state.marks) ? `<button class="side" data-do="turn">${t('mark.turn')}</button>` : `<button class="side" data-do="layer">${t('mark.layer')}</button>`}<button class="main" data-do="check"></button></div></div></section>`,
 
   colour: () => {
     const gaps = M.turnedGaps(state.marks), pair = M.colourPair(state.marks, gaps[state.gapAt], sample);
-    const side = (rgb, label) => { const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 140, name = colourName(rgb); return `<div style="background: rgb(${rgb.map(Math.round).join()}); color: ${dark ? '#fff' : C.ink}"><small>${label}</small><b>${t(`colour.${name ?? 'unknown'}`)}</b></div>`; };
+    const side = (rgb, label, letter) => { const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 140, name = colourName(rgb); return `<div style="background: rgb(${rgb.map(Math.round).join()}); color: ${dark ? '#fff' : C.ink}"><small><i class="letter">${letter}</i>${label}</small><b>${t(`colour.${name ?? 'unknown'}`)}</b></div>`; };
     return `<section class="screen colour">${stage()}
-      <div class="colours">${pair ? `<div class="pair">${pair.map((rgb, i) => side(rgb, t(`colour.${M.partNames(state.marks)[i]}`))).join('')}</div>` : ''}
+      <div class="colours">${pair ? `<div class="pair">${pair.map((rgb, i) => side(rgb, t(`colour.${M.partNames(state.marks)[i]}`), 'AB'[i])).join('')}</div>` : ''}
         <div class="below"><h1 tabindex="-1" class="ask">${t('colour.title')}</h1>${gaps.length > 1 ? `<p>${t('colour.gap', { n: state.gapAt + 1, all: gaps.length })}</p>` : ''}
           ${pair ? '' : `<p class="warn" role="status">${t('colour.unseen')}</p>`}
           <div class="row"><button class="link" data-do="mark">${t('colour.back')}</button>${pair ? '' : `<button class="link" data-do="again">${t('layer.again')}</button>`}</div>
@@ -181,15 +197,28 @@ function show(screen = state.screen, { focus = screen !== state.screen, keep = f
   if (screen === 'result' || screen === 'points') openShot(screen);
   if (screen !== state.screen) rest.start();
   if (screen !== 'find') { state.search?.stop(); state.search = null; }
-  if (!['colour', 'other'].includes(screen)) { state.other?.stop(); state.other = null; if (state.screen === 'other') state.view = null; }
+  if (state.screen === 'other' && screen !== 'other') state.view = null;
+  if (!['colour', 'other'].includes(screen)) { state.other?.stop(); state.other = null; }
   state.screen = screen;
+  if (screen === 'mark') comparePairs();
   document.documentElement.lang = state.lang;
   app.innerHTML = SCREENS[screen]();
   if (focus) $('h1')?.focus({ preventScroll: true });
   if (screen === 'shoot') startCamera(); else stopCamera();
   if ($('.stage')) { fitStage(); placeLabels(); drawStage(); }
+  if (screen === 'mark' && allAtOnce()) lookForOther(); // after this screen comes the result
+  back(level(facts()));
   renew();
 }
+
+// ---------------------------------------------------------------- the phone's Back button
+const facts = () => ({ screen: state.screen, page: state.page, direct: state.direct, from: state.from, plan: !!state.plan, editing: !!state.undo, auto: !!state.marks?.auto, spins: !!state.marks && M.spins(state.marks), sides: state.marks ? M.sides(state.marks).length : 1 });
+function goBack() {
+  const { screen } = state, to = above(facts())?.screen;
+  if (screen === 'read') { if (to === 'read') DO.topics(); else DO.leave(); } else if (to === 'start') DO.home();
+  else if (to === 'result') { if (state.undo) DO.keep(); else DO.result(); } else if (to === 'shoot') { if (screen === 'result') DO.fresh(); else if (screen === 'pick') DO.begin(); else DO.again(); } else if (to) show(to);
+}
+const back = keepBack({ history, listen: (f) => addEventListener('popstate', f), up: goBack });
 
 // ---------------------------------------------------------------- camera and photo
 async function startCamera() {
@@ -252,7 +281,7 @@ function lookForOther() {
 /** The app places the points first, and a person checks them. Not sure or no answer: on by hand, on the screen `next`. */
 async function lookForCorners(img, next, guided) {
   const { puzzle, option, pose, place } = state.marks, task = { puzzle, option, place, start: guided ? aimedPose(pose, guided) : pose, aimed: !!guided };
-  const search = { next, ...findInBackground(pictureOf(img, guided ? LOOK.aimed : LOOK.any), task) };
+  const search = { next, ...findFirst(pictureOf(img, guided ? LOOK.aimed : LOOK.any), waysToLook(puzzle).map((way) => ({ ...task, ...way }))) };
   state.search = search; show('find');
   const found = await search.done, marks = found?.sure ? M.placed(state.marks, found, sample) : null;
   if (state.search !== search) return; // a person went on meanwhile
@@ -281,12 +310,12 @@ function complete(answer = null) {
   if (!reading.ok) { refuse(reading); return; }
   const shot = { photo: state.photo, marks: state.marks, reading, other: answer };
   state.shots.splice(state.slot ?? state.shots.length, 0, shot);
-  Object.assign(state, { slot: null, plan: null, pick: null, other: null });
+  Object.assign(state, { slot: null, undo: null, plan: null, pick: null, other: null });
   show('result');
 }
 function refuse(r) { state.bad = r.worst ?? null; state.message = r.problem !== 'bad-fit' ? 'mark.few' : r.worst ? 'mark.bad' : 'mark.badall'; show('mark', { keep: true }); }
 /** Without its reading a photo no longer counts, until it is confirmed again. */
-function reopen() { const [shot] = state.shots.splice(state.at, 1); state.slot = state.at; state.at = null; state.photo = shot.photo; state.marks = shot.marks; }
+function reopen() { const [shot] = state.shots.splice(state.at, 1); state.slot = state.at; state.undo = shot; state.at = null; state.photo = shot.photo; state.marks = shot.marks; }
 
 function sample(u, v) {
   const { small, w, h, long } = state.photo, x = Math.round(((u * long + w / 2) / w) * small.width), y = Math.round(((v * long + h / 2) / h) * small.height), sum = [0, 0, 0];
@@ -387,18 +416,23 @@ const moveUnder = (by) => turn({ place: moveAim(state.view, state.marks.place, t
 const spanOf = (faces) => { const { l, r, t: top, b } = boxOf(faces); return Math.max(r - l, b - top) / state.photo.long; };
 /** The box around faces on the photo, in its pixels. */
 function boxOf(faces) { const { w, h, long } = state.photo, xs = faces.flatMap((f) => f.points.map((q) => q.u * long + w / 2)), ys = faces.flatMap((f) => f.points.map((q) => q.v * long + h / 2)); return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; }
-/** The numbers stay at one place on the photo until a point is let go. */
+/** The circles with their letters, as they are in the list below the photo. */
+const circle = (q) => { const [x, y] = onStage(q); return `<g class="pair-mark"><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${C.ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#fff" stroke-width="3.5"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="4" paint-order="stroke">${q.letter}</text></g>`; };
+const comparePairs = () => { state.pairs = state.marks.auto && M.needsColours(state.marks) ? compare(state.marks, sample, state.view ? { apart: ROOM / (state.view.scale * state.photo.long) } : {}) : null; };
+/** The numbers and circles stay at one place on the photo until a point is let go. */
 function placeLabels() {
   state.labels = [];
+  if (state.screen === 'mark') comparePairs();
   if (state.screen !== 'mark' || !state.marks.auto || M.pairNames(state.marks) === 'slash') return;
   const { w, h, long } = state.photo, faces = M.layerOutlines(state.marks).filter((f) => f.face !== null).map((f) => ({ layer: f.layer, points: f.points.map(onStage) }));
-  state.labels = labelSpots(faces, cornersOnStage().map((c) => [c.x, c.y])).map(({ layer, x, y }) => { const [px, py] = toPhoto(state.view, x, y); return { n: M.layerNumber(state.marks, layer), u: (px - w / 2) / long, v: (py - h / 2) / long }; });
+  const taken = [...cornersOnStage().map((c) => [c.x, c.y]), ...(allAtOnce() ? state.pairs.list.flatMap((c) => c.spots).map(onStage) : [])];
+  state.labels = labelSpots(faces, taken).map(({ layer, x, y }) => { const [px, py] = toPhoto(state.view, x, y); return { n: M.layerNumber(state.marks, layer), u: (px - w / 2) / long, v: (py - h / 2) / long }; });
 }
 const number = ({ n, u, v }, size) => { const [x, y] = onStage({ u, v }); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${size}" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="${size / 4}" paint-order="stroke">${n}</text>`; };
 function fitStage() {
   const box = $('.stage').getBoundingClientRect(), size = { w: box.width, h: box.height };
   if (state.screen === 'turn') { state.view = aim(state.photo, size, state.marks.place, turnBox(size)); return; }
-  if (state.screen === 'mark' && state.marks.auto && !state.view) { state.view = frameView(state.photo, size, boxOf(M.outline(state.marks)), { l: MARGIN, r: size.w - MARGIN, t: MARGIN, b: size.h - 48 - MARGIN }); return; }
+  if (state.screen === 'mark' && state.marks.auto && !state.view) { state.view = frameView(state.photo, size, boxOf(M.outline(state.marks)), { l: MARGIN, r: size.w - MARGIN, t: MARGIN, b: size.h - 40 - MARGIN }); return; }
   if (state.screen === 'other' && !state.view) { state.view = frameView(state.photo, size, boxOf([...M.outline(state.marks), ...state.other.found.faces]), { l: EDGE, r: size.w - EDGE, t: EDGE, b: size.h - 48 - EDGE }); return; }
   if (state.screen === 'result' || state.screen === 'points') { if (!state.view || state.view.stage.w !== size.w || state.view.stage.h !== size.h) state.view = frameDial(size); return; }
   state.view = state.view ? refitView(state.view, size) : fitView(state.photo, size);
@@ -433,15 +467,12 @@ function drawStage() {
     const cover = faces.filter((f) => order.indexOf(f.block) > i).map((f) => `<path d="${path(f.points, onStage)}" fill="#000" stroke="#000"/>`).join('');
     return `<mask id="m${i}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${cover}</mask><g mask="url(#m${i})">${faces.filter((f) => f.block === block && f.face !== null).map((f) => double(path(f.points, onStage), 1.4)).join('')}</g>`;
   }).join('');
-  if (state.screen === 'colour') {
-    const s = M.colourSpots(m, M.turnedGaps(m)[state.gapAt]);
-    if (s) lines.innerHTML += [s.a[0], s.b[0]].map(([u, w]) => { const [x, y] = onStage({ u, v: w }); return `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${C.ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff" stroke-width="3.5"/>`; }).join('');
-  }
+  if (state.screen === 'colour') lines.innerHTML += compare(m, sample, { apart: ROOM / (v.scale * state.photo.long), gaps: [M.turnedGaps(m)[state.gapAt]] }).list[0].spots.map(circle).join('');
   if (state.screen === 'points') {
     const order = [...new Set(m.pins.map((p) => p.block))].sort((a, b) => a - b), shape = ['<circle r="7"', '<rect x="-7" y="-7" width="14" height="14"', '<rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"'], fill = ['#fff', C.within, C.third];
     lines.innerHTML += drawMeasure(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="${C.ink}" stroke-width="2"/></g>`; }).join('');
   }
-  if (state.screen === 'mark') { lines.innerHTML += state.labels.map((l) => number(l, 19)).join(''); drawPoints(); }
+  if (state.screen === 'mark') { lines.innerHTML += state.labels.map((l) => number(l, 19)).join('') + (allAtOnce() ? state.pairs.list.flatMap((c) => c.spots).map(circle).join('') : ''); drawPoints(); }
 }
 function drawPoints() {
   const list = cornersOnStage(), box = $('.points'), focused = document.activeElement?.dataset?.key, order = [...new Set(list.map((h) => h.block))], nth = {};
@@ -453,7 +484,7 @@ function drawPoints() {
   const p = M.progress(state.marks), main = $('[data-do=check]');
   if ($('.counts')) $('.counts').innerHTML = p.blocks.map((b, i) => `<span class="p${i}">${t('mark.part', { part: i + 1, done: b.done })}</span>`).join('');
   main.disabled = !p.ready;
-  main.textContent = p.ready ? t(M.needsColours(state.marks) ? 'mark.next' : 'mark.measure') : t('mark.left', { n: p.left });
+  main.textContent = p.ready ? t(allAtOnce() ? 'colour.right' : M.needsColours(state.marks) ? 'mark.next' : 'mark.measure') : t('mark.left', { n: p.left });
 }
 function drawLoupe(h) {
   const box = $('.loupe');
@@ -512,7 +543,9 @@ const settle = () => { state.marks = M.settle(state.marks, state.photo.w, state.
 function release(keep) {
   if (!holding) return;
   if (keep) { place(holding.key, holding.u, holding.v); settle(); } else state.marks = holding.before;
-  holding = null; state.held = null; placeLabels(); drawStage(); drawLoupe(null);
+  holding = null; state.held = null; placeLabels();
+  if (state.marks.auto) { $('.checked').innerHTML = checked(); $('.links').innerHTML = checkLinks(); if (keep && allAtOnce()) lookForOther(); }
+  drawStage(); drawLoupe(null);
 }
 for (const type of ['pointerup', 'pointercancel']) app.addEventListener(type, (e) => { if (!fingers.delete(e.pointerId)) return; if (holding?.id === e.pointerId) release(type === 'pointerup'); });
 app.addEventListener('wheel', (e) => { if (!e.target.closest('.stage') || state.screen === 'result') return; e.preventDefault(); const by = Math.exp(-e.deltaY / 400), [x, y] = local(e); if (state.screen === 'turn') { moveUnder({ x, y, dx: 0, dy: 0, by }); return; } state.view = zoomAt(state.view, x, y, by); drawStage(); }, { passive: false });
@@ -531,16 +564,19 @@ app.addEventListener('focusout', (e) => { if (e.target.dataset?.key && !holding)
 
 // ---------------------------------------------------------------- buttons
 const openColour = (at) => { state.gapAt = at; if (!state.marks.auto) state.marks = M.propose(state.marks, M.turnedGaps(state.marks)[at], sample); state.screen = 'mark'; show('colour'); };
+const openGuide = () => { if (state.screen !== 'read') { state.from = state.screen; state.note = state.message; } };
 const ask = (id) => { state.choosing = true; document.getElementById(id).click(); };
 const DO = {
-  lang() { state.lang = state.lang === 'th' ? 'en' : 'th'; try { localStorage.setItem('is-this-plus2-lang', state.lang); } catch { /* not remembered */ } show(); $('.lang').focus(); },
+  lang() { state.lang = state.lang === 'th' ? 'en' : 'th'; remember('lang', state.lang); show(); $('.lang').focus(); },
   begin: () => show('shoot'),
   home: () => show('start'),
-  topics() { state.page = 'list'; show('read', { focus: true }); },
+  topics() { openGuide(); state.page = 'list'; state.direct = false; show('read', { focus: true }); },
+  help({ at }) { openGuide(); state.page = +at; state.direct = true; show('read', { focus: true }); },
+  leave() { state.message = state.note; show(state.from, { keep: true, focus: true }); },
   topic({ at }) { state.page = +at; show('read', { focus: true }); },
-  turnpage({ by }) { const to = turnPage(state.page, +by); if (to === 'start') { show('start'); return; } state.page = to; show('read', { focus: true }); },
+  turnpage({ by }) { const to = turnPage(state.page, +by); if (to === 'start') { DO.leave(); return; } state.page = to; show('read', { focus: true }); },
   pick: () => show('pick'),
-  puzzle({ id }) { state.puzzle = id; show('shoot'); },
+  puzzle({ id }) { state.puzzle = id; remember('puzzle', id); show('shoot'); },
   choose: () => ask('file-choose'),
   async take() {
     const video = $('video');
@@ -550,7 +586,7 @@ const DO = {
   },
   again() {
     if (state.marks && !state.marks.plan === !state.plan) state.guide = M.setOption(state.marks, state.marks.option); // the side chosen since
-    dropPhoto(); state.slot = null;
+    dropPhoto(); state.slot = null; state.undo = null;
     if (state.shots.length) state.plan ??= nextPhoto(summary(), state.shots[0].marks);
     show('shoot');
   },
@@ -573,9 +609,11 @@ const DO = {
     settle();
     const r = M.solveMarks(state.marks, state.photo.w, state.photo.h);
     if (!r.ok) { refuse(r); return; }
-    if (M.needsColours(state.marks)) { openColour(0); lookForOther(); } else finish();
+    if (!M.needsColours(state.marks) || allAtOnce()) finish(); else { openColour(0); lookForOther(); }
   },
-  rematch() { state.marks = M.rematch(state.marks, M.turnedGaps(state.marks)[state.gapAt]); show(); $('[data-do=rematch]').focus(); },
+  /** Colours that are not a pair: with one gap off that says enough for the next pairing. */
+  wrong() { const off = M.turnedGaps(state.marks); if (off.length === 1) state.marks = nextPairing(state.marks, off[0]); openColour(0); lookForOther(); },
+  rematch() { state.marks = nextPairing(state.marks, M.turnedGaps(state.marks)[state.gapAt]); show(); $('[data-do=rematch]').focus(); },
   match() { if (state.gapAt + 1 < M.turnedGaps(state.marks).length) openColour(state.gapAt + 1); else finish(); },
   finish,
   answer: ({ is }) => complete(is),
@@ -586,10 +624,13 @@ const DO = {
   step({ by }) { const n = measurements().length; state.step = (state.step + Number(by) + n) % n; state.view = null; show(); $(`[data-by="${by}"]`).focus(); },
   more() { state.plan = nextPhoto(summary(), state.shots[0].marks); dropPhoto(); show('shoot'); },
   edit() { reopen(); show('mark'); },
+  /** Nothing is changed after all: the photo goes back into the result as it was. */
+  keep() { state.shots.splice(state.slot, 0, state.undo); state.slot = null; state.undo = null; show('result'); },
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(rest.on && b.closest('.actions, .last, .row'))) DO[b.dataset.do](b.dataset); });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('cancel', () => { state.choosing = false; });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('change', async (e) => { state.choosing = false; const [file] = e.target.files; e.target.value = ''; if (file) await usePhoto(file, { aimed: id === 'file-camera' }); });
+addEventListener('beforeunload', (e) => { if (state.shots.length) e.preventDefault(); }); // a result is only in memory
 addEventListener('resize', () => { if ($('.stage')) { fitStage(); drawStage(); } else drawGuide(); });
 document.addEventListener('visibilitychange', () => { if (state.screen !== 'shoot') return; if (document.hidden) stopCamera(); else startCamera(); });
 

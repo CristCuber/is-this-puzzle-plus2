@@ -11,7 +11,7 @@
 /* the same colours as theme.js, which says what each one is for */
 :root { --field: #14285a; --on-field: #ffffff; --ink: #14285a; --within: #cfe0ff; --over: #c94a00; --on-over: #ffffff; --bad: #b3101a; --third: #ffe08a; --tint: #e6eeff; --photo: #5a6172; --pad: 24px; }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--photo); }
+html, body { margin: 0; height: 100%; background: var(--photo); overscroll-behavior: none; } /* pulling down must not load the page again and lose the result */
 body { font-family: 'K2D', 'Noto Sans Thai', sans-serif; font-weight: 500; font-size: 16px; line-height: 1.5; color: var(--ink); -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 h1, h2, p { margin: 0; text-wrap: pretty; }
@@ -105,7 +105,10 @@ h1:focus { outline: none; box-shadow: none; }
 @media (max-height: 600px) { .back { padding: 0 11px; } .back svg { display: block; } .back span { display: none; } } /* no room beside the outline */
 .sides p { padding: 4px 16px; border-radius: 18px; background: var(--ink); color: #fff; font-weight: 700; }
 .shoot .panel { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: -26px; padding: 36px var(--pad) calc(18px + env(safe-area-inset-bottom)); clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%); }
-.shoot .note { margin-top: auto; } /* room to spare goes above the words, the buttons stay near the thumb */
+.shoot .tell { margin-top: auto; }
+.with-back { display: flex; align-items: center; gap: 14px; }
+.round { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.warn .link { font-size: 15px; } /* room to spare goes above the words, the buttons stay near the thumb */
 .shoot .actions { margin-top: 12px; }
 .note { font-weight: 600; }
 .warn { margin-top: 6px; padding-left: 12px; border-left: 4px solid var(--bad); font-size: 15px; }
@@ -156,8 +159,16 @@ h1:focus { outline: none; box-shadow: none; }
 @keyframes busy { to { transform: translateX(163%); } }
 @media (prefers-reduced-motion: reduce) { .busy i { width: 100%; animation: busy-still 1.4s ease-in-out infinite alternate; } @keyframes busy-still { to { opacity: .35; } } }
 .found { list-style: none; margin: 8px 0 0; padding: 0; }
-.found .is { min-width: 84px; padding: 5px 16px; border-radius: 20px; background: var(--tint); text-align: center; font-size: 15px; font-weight: 700; }
+.found li { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.found .name { font-weight: 700; white-space: nowrap; }
+.found .is { padding: 3px 13px; border-radius: 20px; background: var(--tint); font-size: 15px; font-weight: 700; white-space: nowrap; }
 .found .turned { background: var(--ink); color: #fff; }
+/* the circles on the photo again, with the colour that is in them */
+.same { display: flex; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }
+.same i, .pair .letter { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #fff; border-radius: 50%; outline: 2.5px solid var(--ink); color: #fff; font-style: normal; font-size: 16px; font-weight: 800; line-height: 1; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.same b { margin-left: 3px; font-size: 19px; font-weight: 800; }
+.found-by-app .links { margin-top: 2px; }
+.found-by-app .actions { margin-top: 8px; }
 
 .counts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; }
 .counts span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 7px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
@@ -170,10 +181,13 @@ h1:focus { outline: none; box-shadow: none; }
 .pair div { padding: 46px 10px 0 var(--pad); }
 .pair div:last-child { padding: 28px 10px 0 36px; clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); margin-left: -13px; }
 .pair b { display: block; font-size: 33px; font-weight: 800; line-height: 1.35; }
-.pair small { font-size: 15px; font-weight: 600; }
+.pair small { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; }
 .colours .below { background: #fff; padding: 12px var(--pad) calc(22px + env(safe-area-inset-bottom)); }
 @media (max-height: 700px) { .pair { height: 124px; } .actions { margin-top: 10px; } .actions button { min-height: 54px; } .start .panel p { font-size: 16px; } .loupe { width: 116px; height: 116px; } }
-@media (max-height: 600px) { .gaps { max-height: 100px; } .layer .hint { display: none; } .stepper { margin-top: 2px; } .layer .panel { padding-bottom: 14px; } }
+@media (max-height: 700px) { .found-by-app .panel { padding-top: 46px; } .found-by-app h1 { font-size: 22px; } .found { margin-top: 2px; } .found li { min-height: 34px; } .found-by-app .actions { margin-top: 2px; } .checked p { font-size: 15px; } }
+@media (max-width: 360px) { .found li { gap: 7px; } .found .is { padding: 3px 9px; } .same { gap: 6px; } .same i { width: 27px; height: 27px; font-size: 14px; } .same b { font-size: 17px; } .links .link, .shoot .tell .link { font-size: 16px; } .colour .actions button, .mark .actions button { padding: 6px 10px; font-size: 16px; } }
+@media (max-width: 340px) { .found li { gap: 5px; } .same { gap: 5px; } .gap { gap: 6px; } .choices button { padding: 0 6px; white-space: nowrap; } }
+@media (max-height: 600px) { .gaps { max-height: 100px; } .layer .hint { display: none; } .stepper { margin-top: 2px; } .layer .panel { padding-top: 48px; padding-bottom: 14px; } }
 @media (max-width: 360px) { .gap .name { white-space: nowrap; } .choices button { padding: 0 9px; font-size: 14px; } }
 
 /* results: the sheet has the colour of the zone the needle is in */

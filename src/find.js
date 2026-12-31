@@ -15,7 +15,9 @@ const TWO = 0.012; // two layers off has to fit this much better than one
 const BOTH = 0.25; // sure with a second side off elsewhere: all lines together this close, on a scale of its own
 const STILL = 7; // degrees: less than this next to another gap is no second layer
 const UNRELIABLE = ['skewb']; // never sure
-const EVERY_SIDE = ['minx', 'pyram', 'fto', 'sq1']; // here it is easy to choose another side than the one that is off
+const CUBES = ['222', '333', '444', '555', '666', '777'];
+/** How to look, all at the same time. On a cube the chosen side alone is surer when it is the right one; every side finds the others. */
+export const waysToLook = (puzzle) => (CUBES.includes(puzzle) ? [{ all: false }, { all: true }] : [{ all: true }]);
 const LENS = 0.75; // how far a lens may be from the usual one, as a logarithm: a live picture is often a part of the whole
 const D = Math.PI / 180;
 
@@ -84,6 +86,8 @@ function rough({ coarse }, t, gap, usual, views, { twists, tilts, lenses, places
   return list.sort(byFit);
 }
 const wrap = (a, step) => (((a + step / 2) % step) + step) % step - step / 2;
+/** Nothing is off, so there is nothing to place. */
+const stands = ({ gaps, pose }, step) => gaps.every((_, i) => Math.abs(wrap((pose.turns[i] - pose.turns[i + 1]) / D, step)) <= STILL);
 /** The best few that are really different. */
 function spread(list, most, step) {
   const out = [];
@@ -91,6 +95,7 @@ function spread(list, most, step) {
   return out;
 }
 
+// ---- The side that was chosen on the camera, any way round the table.
 function look(maps, puzzle, option, start, area) {
   const { axis: axisId, up, upright } = axisOptions(puzzle)[option], axis = axisOf(puzzle, axisId), count = axis.cuts.length, step = axis.step ?? 180, t = tools(maps, puzzle, axisId, 30), usual = usualSize(puzzle, option), [s1, s2, s3] = stepsFor(start);
   const walk = upright > 0.99 ? Array.from({ length: Math.round(step / 15) }, (_, i) => i * 15 - step / 2) : [-30, -15, 0, 15, 30]; // around the table: all of it where the puzzle looks alike again, else while the layer stays in view
@@ -128,10 +133,10 @@ const NEAR = { tilts: [-20, -10, 0, 10, 20], lenses: [0, 0.3, 0.6], places: grid
 const WIDE = { tilts: [-15, 0, 15], lenses: [0.3], places: grid([-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6]), sizes: [0.5, 0.6, 0.72, 0.86, 1, 1.25, 1.5], many: 40, few: 16 }; // any photo
 function findLayers(maps, puzzle, option, start, aimed) {
   const a = look(maps, puzzle, option, start, aimed ? NEAR : WIDE);
-  return answer(a.best, a.next);
+  return stands(a.best, axisOf(puzzle, axisOptions(puzzle)[option].axis).step) ? { ...answer(a.best, a.next), sure: false } : answer(a.best, a.next);
 }
 
-// ---- Every side at once, for shapes whose sides are easy to mix up.
+// ---- Every side at once: it is easy to choose another side than the one that is off.
 const LAYERS = 24, BEST = 12, BODIES = 4, OTHERS = 6, SAME = 0.97, AROUND = 18, AWAY = -0.35, SMALL = 5;
 const AIMED = { tilts: [-20, -7, 7, 20], lenses: [0.1, 0.5], places: NEAR.places, sizes: NEAR.sizes, twists: 9 };
 const LOOSE = { tilts: [-12, 12], lenses: [0.3], places: WIDE.places, sizes: WIDE.sizes, twists: 7 };
@@ -222,7 +227,7 @@ function turning(normals, from, to) {
 }
 function findSide(maps, puzzle, option, start, aimed) {
   const { best, rivals } = lookAllRound(maps, puzzle, option, start, aimed), alone = answer(best, nextOf(rivals), retold(puzzle, best, option));
-  if (best.gaps.every((_, i) => Math.abs(wrap((best.pose.turns[i] - best.pose.turns[i + 1]) / D, best.axis.step)) <= STILL)) return { ...alone, sure: false }; // nothing is off, so there is nothing to place
+  if (stands(best, best.axis.step)) return { ...alone, sure: false };
   const both = alone.sure ? null : withSecond(maps, puzzle, best, rivals);
   return both ? { ...answer(both.best, both.next, retold(puzzle, both.best, option)), sure: true } : alone;
 }
@@ -244,11 +249,11 @@ function findSlash(maps, option, place) {
 /**
  * picture: { data, width, height }, 960 pixels on its long side, or 1440 when it was not aimed: there the puzzle is often small.
  * option: the side chosen on the camera; start: the pose of the outline there, or place: the circle there, for a slash;
- * aimed: the puzzle was held in that outline.
+ * aimed: the puzzle was held in that outline; all: look on every side, not only the chosen one (see waysToLook).
  * { gaps: those that are off, pose, sure, cost, lead, option: the side that is off, turn: for the outline turned by hand }
  */
-export function findPuzzle(picture, { puzzle, option, start, place, aimed = true }) {
+export function findPuzzle(picture, { puzzle, option, start, place, aimed = true, all = true }) {
   const axis = axisOptions(puzzle)[option].axis, maps = { coarse: edgeMap(picture, 3), fine: edgeMap(picture, 1) };
   if (axisOf(puzzle, axis).kind === 'slash') return { ...findSlash(maps, option, place), option };
-  return EVERY_SIDE.includes(puzzle) ? findSide(maps, puzzle, option, start, aimed) : { ...findLayers(maps, puzzle, option, start, aimed), option };
+  return all ? findSide(maps, puzzle, option, start, aimed) : { ...findLayers(maps, puzzle, option, start, aimed), option };
 }

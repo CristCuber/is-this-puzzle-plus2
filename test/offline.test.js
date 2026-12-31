@@ -67,8 +67,8 @@ test('a browser tab gets the plainer icon, made at the size of a tab', () => {
 });
 
 test('what the app remembers has its own name: other apps under the same github.io address share the storage', () => {
-  const names = all().filter((f) => f.endsWith('.js')).flatMap((f) => [...read(f).matchAll(/localStorage\.\w+\('([^']+)'/g)].map((m) => m[1]));
-  assert.ok(names.length); for (const n of names) assert.match(n, /^is-this-plus2-/);
+  const names = all().filter((f) => f.endsWith('.js')).flatMap((f) => [...read(f).matchAll(/localStorage\.\w+\((.{0,20})/g)].map((m) => m[1]));
+  assert.ok(names.length); for (const n of names) assert.match(n, /^['`]is-this-plus2-/);
 });
 test('NFR-004: the list of saved files and the version belong to the files as they are now (else: npm run stamp)', async () => {
   const { stamped } = await import('../stamp.mjs');

@@ -18,7 +18,7 @@ Contents: [Before you start](#before-you-start) · [Measure in 5 steps](#measure
 - You can add it to your home screen:
   - iPhone (Safari): tap Share, then "Add to Home Screen".
   - Android (Chrome): open the ⋮ menu, then choose to add it to the home screen.
-- Tap **Guide** on the start screen to read a short version in the app. It works offline.
+- Tap **Guide** on the start or camera screen to read a short version in the app. It works offline.
 - Switch language at any time with **ไทย / EN** at the top right.
 
 Photos stay on your phone. The app does not send them anywhere, and does not keep them after you close it.
@@ -27,7 +27,7 @@ Photos stay on your phone. The app does not send them anywhere, and does not kee
 
 ### 1. Choose the puzzle
 
-Tap **I understand, start**, then **Change puzzle** to pick the type. The app starts on 3x3.
+Tap **I understand, start**, then **Change puzzle** to pick the type. The app starts on 3x3 the first time, and later on the last type you chose.
 
 <p>
 <img src="images/en/start.jpg" width="240" alt="Start screen with the warning that this is not a WCA app, the Guide button and the version">
@@ -46,32 +46,34 @@ If you already have a photo, tap **Choose photo**.
 
 ### 3. Check the points the app placed
 
-The app takes a few seconds to find the corners, and longer on puzzles with many layers. If you do not want to wait, tap **Choose layer myself**.
+The app takes a few seconds to find the corners, and longer on puzzles with many layers. If you do not want to wait, tap **Choose layer myself**. On 2x2 to 7x7, if the outline you chose is not the side that is off, the app looks for the other sides too.
 
-When the points are there, check two things:
+When it says **All correct?**, look at the points and the layers first:
 
 1. **Points:** every point is on a real corner of the puzzle. Drag any that are off, and pinch to zoom.
 2. **Layers:** what the app calls Off or Aligned matches the real puzzle. If not, tap **Change layer** and [place the points yourself](#place-the-points-yourself).
 
-Then tap **Check colours** or **Measure**.
+If the photo is blurred or part of the puzzle is missing, tap **Retake**.
 
 If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Skewb is always done by hand.
 
 <p>
 <img src="images/en/find.jpg" width="240" alt="The app is finding the corners, with a button to choose the layer yourself">
-<img src="images/en/check.jpg" width="240" alt="The app placed the points and says layers 1 and 2 are off, layers 2 and 3 aligned">
+<img src="images/en/check.jpg" width="240" alt="The app placed the points, says layers 1 and 2 are off and layers 2 and 3 aligned, and shows circles A and B on green">
 </p>
 
 ### 4. Check the colours
 
-Look at the two circles on the photo. Both must be on sides of the **same colour**.
+You can usually do this on the same screen as the points. Circles **A** and **B** on the puzzle are the A and B in the text below. Both must be on sides of the **same colour**, and that colour must be the one written there. If two gaps are off, **C** and **D** belong to the second one.
 
-- If they match, tap **Correct, measure**.
-- If not, tap **Colours don’t match**. The app tries the next pair.
+- If they are right, tap **Correct, measure**.
+- If the colours differ, tap **Colours don’t match**. The app tries the next pair.
 
-**See photo** means the app is not sure what the colour is called, so look at the photo yourself. Take care here: if the wrong sides are paired, the angle is wrong too. Some puzzles do not have this step.
+If the app reads two different colours, or if you placed the points yourself, the colours have a screen of their own. **See photo** means the app is not sure what the colour is called, so look at the photo yourself.
 
-<p><img src="images/en/colour.jpg" width="240" alt="Colour check with two circles on sides of the same colour"></p>
+Take care here: if the wrong sides are paired, the angle is wrong too. Some puzzles do not have this step.
+
+<p><img src="images/en/colour.jpg" width="240" alt="The separate colour check, with circles A and B on sides of the same colour and the colour names below"></p>
 
 #### Megaminx: is another side off too?
 
@@ -143,7 +145,7 @@ Then tap **Place points**. If the puzzle has only one gap to measure, the app ma
 ### Drag points onto the corners
 
 1. Drag each point onto a real corner of the puzzle. The magnifier shows what is under your finger.
-2. Round points belong to part 1, square points to part 2. Place at least 3 on each part.
+2. Round points belong to part 1, square points to part 2. Place about 4 on each part.
 3. Drag slowly for fine steps, or pinch to zoom.
 4. The lower button shows how many are left. When there are enough, tap **Check colours** or **Measure**.
 
@@ -192,6 +194,7 @@ The app combines all photos into one result.
 ## Undo a slip
 
 - **Tapped New puzzle by mistake:** tap **Back to result** at the top right of the camera picture. It stays until you take or choose a new photo. On short screens it is a return arrow.
+- **Want the screen before:** use the Back button of your phone or browser. The app goes back one screen at a time.
 - **Wrong point or wrong colours confirmed:** on the result, tap **Show points**, then **Edit points**.
 - **Want to place all points again:** tap **Start over** while placing points.
 - **The lower buttons fade for a moment:** this is normal. They rest for 0.7 seconds after each screen change so that a double tap does nothing.

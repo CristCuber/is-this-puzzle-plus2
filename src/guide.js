@@ -12,10 +12,10 @@ export const LIMIT_ROWS = [[['222', '333', '444', '555', '666', '777']], [['minx
 export const GUIDE = {
   th: {
     steps: { title: 'วัด 5 ขั้น', pages: [
-      ['เลือก puzzle', 'แอปเริ่มที่ 3x3 กด [shoot.change] ถ้าเป็นชนิดอื่น'],
+      ['เลือก puzzle', 'แอปจำชนิดที่วัดล่าสุดไว้ กด [shoot.change] ถ้าเป็นชนิดอื่น'],
       ['ถ่ายให้ใกล้เส้นร่าง', 'กดลูกศรจนเส้นร่างบิดชั้นเดียวกับลูกจริง แล้วเดินหามุมถ่ายโดยไม่แตะลูก ไม่ต้องทับกันพอดี'],
       ['ตรวจจุดที่แอปวางให้', 'ทุกจุดต้องอยู่บนมุมจริงของลูก ลากจุดที่ไม่ตรงได้ และดูว่าชั้นที่แอปบอกว่า [layer.turned] เหมือนกับลูกจริง'],
-      ['ตรวจสี', 'วงกลมสองวงต้องอยู่บนด้านสีเดียวกัน ถ้าไม่ใช่ กด [colour.wrong]'],
+      ['ตรวจสี', 'วง A กับ B บนลูกต้องอยู่บนสีเดียวกัน และตรงกับชื่อสีด้านล่าง ถ้าไม่ใช่ กด [check.wrong] ถ้าถูกแล้ว กด [colour.right]'],
       ['ดูผล', 'เข็มชี้มุมที่วัดได้ ฟ้าอ่อนคือไม่เกินเกณฑ์ ส้มคือเกินเกณฑ์'],
     ] },
     result: { title: 'อ่านผล', means: {
@@ -26,7 +26,7 @@ export const GUIDE = {
     place: { title: 'แอปวางจุดให้ไม่ได้', intro: 'วางเองต่อได้เลย หรือกด [layer.again] ให้ลูกใกล้เส้นร่างและอยู่ในภาพทั้งลูก', list: [
       'เทียบเลขชั้นบนภาพ เลือก [layer.turned] ให้คู่ที่จะวัด [layer.aligned] ให้คู่ที่ตรง แล้วกด [layer.next]',
       'ลากจุดไปบนมุมจริงของลูก จุดกลมเป็นของส่วนที่ 1 จุดเหลี่ยมเป็นของส่วนที่ 2',
-      'วางส่วนละอย่างน้อย 3 จุด เลือกมุมที่อยู่ห่างกัน กางสองนิ้วเพื่อซูมให้วางตรง',
+      'วางส่วนละประมาณ 4 จุด ปุ่มล่างบอกว่าเหลือกี่จุด เลือกมุมที่อยู่ห่างกัน กางสองนิ้วเพื่อซูมให้วางตรง',
       'กด [mark.next] หรือ [mark.measure]',
     ] },
     turn: { title: 'Skewb และ Square-1', intro: 'ตอนถ่ายจะเห็นวงกลมแทนเส้นร่าง ให้ลูกพอดีวง ถ้าต้องวางจุดเอง ให้หมุนเส้นร่างก่อน', parts: [
@@ -57,10 +57,10 @@ export const GUIDE = {
   },
   en: {
     steps: { title: 'Measure in 5 steps', pages: [
-      ['Choose the puzzle', 'The app starts on 3x3. Tap [shoot.change] for another type.'],
+      ['Choose the puzzle', 'The app remembers the last one you measured. Tap [shoot.change] for another type.'],
       ['Shoot close to the outline', 'Tap the arrows until the outline is turned like the puzzle. Move around it without touching it. A rough match is enough.'],
       ['Check the points', 'Every point must be on a real corner. Drag any that are off, and check that the app says [layer.turned] for the right layer.'],
-      ['Check the colours', 'Both circles must be on sides of the same colour. If not, tap [colour.wrong].'],
+      ['Check the colours', 'Circles A and B on the puzzle must be on one colour, the one named below. If not, tap [check.wrong]. If all is right, tap [colour.right].'],
       ['See the result', 'The needle shows the measured angle. Light blue is within the limit, orange is over it.'],
     ] },
     result: { title: 'Read the result', means: {
@@ -71,7 +71,7 @@ export const GUIDE = {
     place: { title: 'The app placed no points', intro: 'Place them yourself, or tap [layer.again] and keep the whole puzzle in the picture, close to the outline.', list: [
       'Compare the layer numbers on the photo. Choose [layer.turned] for the pair to measure and [layer.aligned] for a straight one, then tap [layer.next].',
       'Drag points onto real corners of the puzzle. Round points belong to part 1, square points to part 2.',
-      'Place at least 3 on each part, on corners far apart. Pinch to zoom and place them exactly.',
+      'Place about 4 on each part, on corners far apart. The lower button counts how many are left. Pinch to zoom and place them exactly.',
       'Tap [mark.next] or [mark.measure].',
     ] },
     turn: { title: 'Skewb and Square-1', intro: 'The camera shows a circle instead of an outline. Fill it with the puzzle. If you place the points yourself, turn the outline first.', parts: [
@@ -122,14 +122,15 @@ const BODY = {
 };
 BODY.trouble = BODY.slip;
 
-/** at: 'list' or the number of a page. top: what goes in the corner of every screen, such as the language button. */
-export function guideScreen(at, lang, top = '') {
+/** at: 'list' or the number of a page. top: what goes in the corner of every screen, such as the language button. measuring: opened from a measurement, to go back to. */
+export function guideScreen(at, lang, top = '', { measuring = false } = {}) {
+  const leave = measuring ? `data-do="leave">${translate(lang, 'guide.return')}` : `data-do="home">${translate(lang, 'guide.home')}`;
   const t = (key, values) => translate(lang, key, values), all = GUIDE[lang];
   if (at === 'list') return `<section class="screen pick topics">${top}<h1 tabindex="-1">${t('guide.title')}</h1>
     <ul>${TOPICS.map((k) => `<li><button data-do="topic" data-at="${topicPage(k)}">${all[k].title}</button></li>`).join('')}</ul>
-    <div class="actions"><button class="side" data-do="home">${t('guide.home')}</button></div></section>`;
-  const page = PAGES[at], g = all[page.topic], last = turnPage(at, 1) === 'start';
-  const next = last ? `<button class="main" data-do="home">${t('guide.home')}</button>` : `<button class="main" data-do="turnpage" data-by="1">${t('guide.next')}</button>`;
+    <div class="actions"><button class="side" ${leave}</button></div></section>`;
+  const page = PAGES[at], g = all[page.topic], last = turnPage(at, 1) === 'start' || (measuring && turnPage(at, 1) >= topicPage('result')); // while measuring, one topic is enough
+  const next = last ? `<button class="main" ${leave}</button>` : `<button class="main" data-do="turnpage" data-by="1">${t('guide.next')}</button>`;
   if (page.topic === 'steps') {
     const [title, text] = g.pages[page.step];
     return `<section class="screen step">${top}<button class="link" data-do="topics">${t('guide.all')}</button>
