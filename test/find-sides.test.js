@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findPuzzle } from '../src/find.js';
+import { aimedPose } from '../src/view.js';
 import * as M from '../src/marks.js';
 import { axisOptions } from '../src/pose.js';
 import { PUZZLES, axisOf } from '../src/puzzles.js';
@@ -36,3 +37,8 @@ for (const [option, first, nth, turn] of [[0, 38, 0, 32], [2, 40, 0, -34]]) {
     assert.ok(apart('minx', option, hit[1], r.pairs[f.gaps[0]].angle) < 4, `${r.pairs.map((p) => p.angle)}`);
   });
 }
+
+test('FR-004: an FTO that is not off, seen from above: nothing is placed as if it were off', () => {
+  const pose = poseOf('fto', 0, [0], { twists: [0.3], tilt: 0, lean: 65 }), f = findPuzzle(draw('fto', 0, [0], pose), { puzzle: 'fto', option: 0, start: aimedPose(M.newMarks('fto').pose, { k: 1.34375, v: -0.046153846153846156 }), aimed: true });
+  assert.equal(f.sure, false, `${f.pose.turns.map((t) => t * 57.3)}, ${f.cost} ${f.lead}`);
+});

@@ -109,7 +109,7 @@ The result shows the measured angle, its margin and what it means under the limi
 
 **± 3°** is how far the real angle may be from the measured one. The app uses at least 3°, and more when the points do not fix the angle well. If this range crosses the limit, the app says Unclear instead of picking a side.
 
-**On the photo:** light blue is within the limit, red is over it, and the dark needle is the measured angle. If the dial would look too flat from where you stood, the app shows a straight scale instead.
+**On the photo:** light blue is within the limit, orange is over it, and the dark needle is the measured angle. If the dial would look too flat from where you stood, the app shows a straight scale instead.
 
 ### Limits used by the app
 

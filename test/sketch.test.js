@@ -33,12 +33,12 @@ test('FR-003: only the part that is off is marked as turned', () => {
   for (const id of IDS) for (const i of M.sides(M.newMarks(id))) for (const list of [M.drawing(M.setOption(M.newMarks(id), i)), M.layerOutlines(M.setOption(M.newMarks(id), i))]) assert.deepEqual([...new Set(list.map((f) => f.turned))].sort(), [false, true], `${id} ${i}`);
 });
 test('FR-003: what a nearer part covers is not drawn', async () => {
-  const { sketch } = await import('../src/sketch.js');
+  const { sketch } = await import('../src/sketch.js'), { COLOURS } = await import('../src/theme.js');
   const faces = M.drawing(M.newMarks('skewb')), svg = sketch(faces, (q) => [q.u * 100, q.v * 100], { id: 'x' });
   assert.equal((svg.match(/<mask /g) ?? []).length, 2); assert.match(svg, /<g mask="url\(#x0\)">/);
   const first = svg.match(/<mask id="x0".*?<\/mask>/s)[0], last = svg.match(/<mask id="x1".*?<\/mask>/s)[0], near = faces.at(-1).block;
   assert.equal((first.match(/fill="#000"/g) ?? []).length, faces.filter((f) => f.block === near).length); assert.doesNotMatch(last, /fill="#000"/);
-  assert.match(svg, /#bfe8ea/); assert.doesNotMatch(svg, /NaN|undefined/);
+  assert.ok(svg.includes(COLOURS.within)); assert.doesNotMatch(svg, /NaN|undefined/);
 });
 test('a puzzle with one gap has nothing more to choose about layers', () => {
   assert.ok(M.oneGap(M.newMarks('222'))); assert.ok(M.oneGap(M.newMarks('skewb')));

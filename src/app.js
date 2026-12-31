@@ -12,6 +12,7 @@ import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
 import { lastResult, restAfter } from './slip.js';
 import { startPicture } from './start-picture.js';
+import { COLOURS as C } from './theme.js';
 import { band } from './verdict.js';
 import { aim, aimedPose, circleIn, dragStep, fitView, frameView, fromAim, fromGuide, guideAt, moveAim, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
 
@@ -70,7 +71,7 @@ function foundList() {
 function firstPhoto() {
   const { photo, marks } = state.shots[0], px = (q) => [q.u * photo.long + photo.w / 2, q.v * photo.long + photo.h / 2], faces = M.layerOutlines(marks), all = faces.flatMap((f) => f.points.map(px));
   const [x0, x1, y0, y1] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[0])), Math.min(...all.map((q) => q[1])), Math.max(...all.map((q) => q[1]))], size = Math.max(x1 - x0, y1 - y0) * 1.15, k = size / 112;
-  return `<figure class="first"><svg viewBox="${(x0 + x1 - size) / 2} ${(y0 + y1 - size) / 2} ${size} ${size}" aria-hidden="true"><image href="${photo.url}" width="${photo.w}" height="${photo.h}"/>${faces.map((f) => `<path d="${path(f.points, px)}" fill="none" stroke="#fff" stroke-width="${1.2 * k}"/>`).join('')}${M.layerLabels(marks).map((l) => { const [x, y] = px(l); return `<text x="${x}" y="${y + 5 * k}" text-anchor="middle" font-size="${15 * k}" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="${3.5 * k}" paint-order="stroke">${l.n}</text>`; }).join('')}</svg><figcaption>${t('layer.first')}</figcaption></figure>`;
+  return `<figure class="first"><svg viewBox="${(x0 + x1 - size) / 2} ${(y0 + y1 - size) / 2} ${size} ${size}" aria-hidden="true"><image href="${photo.url}" width="${photo.w}" height="${photo.h}"/>${faces.map((f) => `<path d="${path(f.points, px)}" fill="none" stroke="#fff" stroke-width="${1.2 * k}"/>`).join('')}${M.layerLabels(marks).map((l) => { const [x, y] = px(l); return `<text x="${x}" y="${y + 5 * k}" text-anchor="middle" font-size="${15 * k}" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="${3.5 * k}" paint-order="stroke">${l.n}</text>`; }).join('')}</svg><figcaption>${t('layer.first')}</figcaption></figure>`;
 }
 
 const SCREENS = {
@@ -107,8 +108,8 @@ const SCREENS = {
         <div class="actions"><button class="side" data-do="again">${t('layer.again')}</button><button class="main" data-do="${!marking ? 'finish' : M.spins(state.marks) ? 'turn' : 'mark'}" ${enough ? '' : 'disabled'}>${t(marking || !enough ? 'layer.next' : 'layer.result')}</button></div></div></section>`;
   },
 
-  turn: () => `<section class="screen turn">${langButton()}${stage(`<div class="ring" role="slider" tabindex="0" aria-label="${t('turn.slider')}" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 290 44" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8Q145 56 280 8" stroke="#0c2a32" stroke-width="8"/><path d="M10 8Q145 56 280 8M13 24L10 8L26 6M277 24L280 8L264 6" stroke="#fff" stroke-width="4"/></g><circle r="12" fill="#bfe8ea" stroke="#0c2a32" stroke-width="3"/></svg></div>
-      ${M.slides(state.marks) ? `<button class="over" data-do="over">${t('turn.over')}</button><div class="twist" role="slider" tabindex="0" aria-label="${t('turn.twist')}" aria-valuemin="-180" aria-valuemax="180"><b>${t('turn.twist')}</b><svg viewBox="0 0 290 36" aria-hidden="true"><path d="M20 18H270" stroke="#0c2a32" stroke-width="9" stroke-linecap="round"/><path d="M20 18H270M145 9V27" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cy="18" r="14" fill="#bfe8ea" stroke="#0c2a32" stroke-width="3"/></svg></div>`
+  turn: () => `<section class="screen turn">${langButton()}${stage(`<div class="ring" role="slider" tabindex="0" aria-label="${t('turn.slider')}" aria-valuemin="-180" aria-valuemax="180"><svg viewBox="0 0 290 44" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8Q145 56 280 8" stroke="${C.ink}" stroke-width="8"/><path d="M10 8Q145 56 280 8M13 24L10 8L26 6M277 24L280 8L264 6" stroke="#fff" stroke-width="4"/></g><circle r="12" fill="${C.within}" stroke="${C.ink}" stroke-width="3"/></svg></div>
+      ${M.slides(state.marks) ? `<button class="over" data-do="over">${t('turn.over')}</button><div class="twist" role="slider" tabindex="0" aria-label="${t('turn.twist')}" aria-valuemin="-180" aria-valuemax="180"><b>${t('turn.twist')}</b><svg viewBox="0 0 290 36" aria-hidden="true"><path d="M20 18H270" stroke="${C.ink}" stroke-width="9" stroke-linecap="round"/><path d="M20 18H270M145 9V27" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cy="18" r="14" fill="${C.within}" stroke="${C.ink}" stroke-width="3"/></svg></div>`
     : `<div class="hands" role="group">${[[-1, 'left'], [1, 'right']].map(([hand, name]) => `<button data-do="hand" data-hand="${hand}" aria-pressed="${state.marks.hand === hand}">${t(`turn.${name}`)}</button>`).join('')}</div>`}`)}
     <div class="panel"><h1 tabindex="-1">${t('turn.title')}</h1>${state.message ? `<p class="warn" role="status">${t(state.message)}</p>` : ''}<p>${t(M.slides(state.marks) ? 'turn.slide' : 'turn.hint')}</p>
       <div class="actions">${M.sides(state.marks).length > 1 ? `<button class="side" data-do="layer">${t('mark.layer')}</button>` : `<button class="side" data-do="again">${t('layer.again')}</button>`}<button class="main" data-do="mark">${t('layer.next')}</button></div></div></section>`,
@@ -121,7 +122,7 @@ const SCREENS = {
 
   colour: () => {
     const gaps = M.turnedGaps(state.marks), pair = M.colourPair(state.marks, gaps[state.gapAt], sample);
-    const side = (rgb, label) => { const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 140, name = colourName(rgb); return `<div style="background: rgb(${rgb.map(Math.round).join()}); color: ${dark ? '#fff' : '#0c2a32'}"><small>${label}</small><b>${t(`colour.${name ?? 'unknown'}`)}</b></div>`; };
+    const side = (rgb, label) => { const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 140, name = colourName(rgb); return `<div style="background: rgb(${rgb.map(Math.round).join()}); color: ${dark ? '#fff' : C.ink}"><small>${label}</small><b>${t(`colour.${name ?? 'unknown'}`)}</b></div>`; };
     return `<section class="screen colour">${stage()}
       <div class="colours">${pair ? `<div class="pair">${pair.map((rgb, i) => side(rgb, t(`colour.${M.partNames(state.marks)[i]}`))).join('')}</div>` : ''}
         <div class="below"><h1 tabindex="-1" class="ask">${t('colour.title')}</h1>${gaps.length > 1 ? `<p>${t('colour.gap', { n: state.gapAt + 1, all: gaps.length })}</p>` : ''}
@@ -329,18 +330,18 @@ function drawDial({ d, angle, off, limit }) {
   const wide = d.outer - d.inner, at = (r, a) => onStage(d.at(r, a)), arc = (r, a, b, n = 60) => Array.from({ length: n + 1 }, (_, i) => at(r, a + ((b - a) * i) / n));
   const pts = (list) => list.map((q) => q.map((x) => x.toFixed(1)).join(',')).join(' '), size = Math.min(16, Math.max(9, 0.33 * Math.hypot(...at(d.inner, limit).map((x, i) => x - at(d.outer, limit)[i])))), [cx, cy] = at(0, 0);
   const text = (r, a, s, px, fill) => { const [x, y] = at(r, a); return `<text x="${x.toFixed(1)}" y="${(y + px * 0.34).toFixed(1)}" text-anchor="middle" font-size="${px}" font-weight="800" fill="${fill}">${s}</text>`; };
-  const ray = (a, r) => { const [x, y] = at(r, a); return `<path d="M${cx} ${cy}L${x} ${y}" stroke="#0c2a32" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/><path d="M${cx} ${cy}L${x} ${y}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`; };
-  let o = `<polygon points="${pts([...arc(d.outer, 0, limit), ...arc(d.inner, limit, 0)])}" fill="#bfe8ea" fill-opacity=".93"/><polygon points="${pts([...arc(d.outer, limit, 180), ...arc(d.inner, 180, limit)])}" fill="#b3101a" fill-opacity=".9"/><polygon points="${pts([...arc(d.outer, 0, 180), ...arc(d.inner, 180, 0)])}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const ray = (a, r) => { const [x, y] = at(r, a); return `<path d="M${cx} ${cy}L${x} ${y}" stroke="${C.ink}" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/><path d="M${cx} ${cy}L${x} ${y}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`; };
+  let o = `<polygon points="${pts([...arc(d.outer, 0, limit), ...arc(d.inner, limit, 0)])}" fill="${C.within}" fill-opacity=".93"/><polygon points="${pts([...arc(d.outer, limit, 180), ...arc(d.inner, 180, limit)])}" fill="${C.over}" fill-opacity=".9"/><polygon points="${pts([...arc(d.outer, 0, 180), ...arc(d.inner, 180, 0)])}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
   for (let a = 15; a < 180; a += 15) {
     if (a === limit) continue;
-    const fill = a < limit ? '#0c2a32' : '#fff', [x1, y1] = at(d.outer, a), [x2, y2] = at(d.outer - wide * (a % 30 ? 0.18 : 0.3), a);
+    const fill = a < limit ? C.ink : C.onOver, [x1, y1] = at(d.outer, a), [x2, y2] = at(d.outer - wide * (a % 30 ? 0.18 : 0.3), a);
     o += `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${fill}" stroke-width="2"/>`;
     if (a % 30 === 0 && Math.abs(a - limit) > 8) o += text(d.inner + wide * 0.36, a, a, size, fill);
   }
   o += ray(0, d.outer) + ray(limit, d.outer + wide * 0.18);
-  o += `<polygon points="${pts([[cx, cy], ...arc(d.outer + wide * 0.1, angle - off, angle + off, 8)])}" fill="#0c2a32" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="#0c2a32" stroke="#fff" stroke-width="2.5"/>`;
+  o += `<polygon points="${pts([[cx, cy], ...arc(d.outer + wide * 0.1, angle - off, angle + off, 8)])}" fill="${C.ink}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="${C.ink}" stroke="#fff" stroke-width="2.5"/>`;
   const [x, y] = at(d.outer + wide * 0.6, limit);
-  return `${o}<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="4" paint-order="stroke">${limit}</text>`;
+  return `${o}<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="4" paint-order="stroke">${limit}</text>`;
 }
 /** Where the straight scale stands: above the slanted edge of the sheet or panel. */
 function barBox({ w, h }) { const low = h < 400, tall = low ? 26 : 34; return { x: 26, w: w - 52, y: h - (state.screen === 'result' ? SLANT : 48) - (low ? 8 : 14) - tall, h: tall, top: low ? 16 : 70 }; }
@@ -348,14 +349,14 @@ function barBox({ w, h }) { const low = h < 400, tall = low ? 26 : 34; return { 
 function drawBar({ d, gap, angle, off, limit }) {
   const { x, y, w, h } = barBox(state.view.stage), b = bar({ limit, angle, off }), at = (p) => (x + w * p).toFixed(1), all = M.outline(state.marks), order = [...new Set(all.map((f) => f.block))];
   const faces = comparedFaces(state.marks, gap, d.face).map((f, i) => {
-    const cover = all.filter((g) => order.indexOf(g.block) > order.indexOf(f.block)).map((g) => `<path d="${path(g.points, onStage)}" fill="#000"/>`).join(''), line = path(f.points, onStage), colour = i ? '#bfe8ea' : '#fff';
-    return `<mask id="c${i}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${cover}</mask><g mask="url(#c${i})" stroke-linejoin="round"><path d="${line}" fill="${colour}" fill-opacity=".35" stroke="#0c2a32" stroke-width="7"/><path d="${line}" fill="none" stroke="${colour}" stroke-width="4"/></g>`;
+    const cover = all.filter((g) => order.indexOf(g.block) > order.indexOf(f.block)).map((g) => `<path d="${path(g.points, onStage)}" fill="#000"/>`).join(''), line = path(f.points, onStage), colour = i ? C.within : '#fff';
+    return `<mask id="c${i}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${cover}</mask><g mask="url(#c${i})" stroke-linejoin="round"><path d="${line}" fill="${colour}" fill-opacity=".35" stroke="${C.ink}" stroke-width="7"/><path d="${line}" fill="none" stroke="${colour}" stroke-width="4"/></g>`;
   }).join('');
   const box = (from, to, more, grow = 0) => `<rect x="${at(from)}" y="${y - grow}" width="${(w * (to - from)).toFixed(1)}" height="${h + 2 * grow}" ${more}/>`;
-  const number = (p, s) => `<text x="${at(p)}" y="${y + h / 2 + 5.5}" dx="${p === 0 ? 6 : p === 1 ? -6 : 0}" text-anchor="${p === 0 ? 'start' : p === 1 ? 'end' : 'middle'}" font-size="16" font-weight="800" fill="${p < b.limit ? '#0c2a32' : '#fff'}">${s}</text>`;
-  return faces + box(0, b.limit, 'fill="#bfe8ea"') + box(b.limit, 1, 'fill="#b3101a"') + box(0, 1, 'fill="none" stroke="#fff" stroke-width="2"') + b.ticks.map((q) => number(q.x, q.n)).join('')
-    + `<path d="M${at(b.limit)} ${y - 7}V${y + h + 7}" stroke="#0c2a32" stroke-width="6"/><path d="M${at(b.limit)} ${y - 6}V${y + h + 6}" stroke="#fff" stroke-width="3"/>${box(...b.needle, 'fill="#0c2a32" stroke="#fff" stroke-width="2"', 5)}`
-    + `<text x="${at(b.limit)}" y="${y - 13}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="4" paint-order="stroke">${limit}</text>`;
+  const number = (p, s) => `<text x="${at(p)}" y="${y + h / 2 + 5.5}" dx="${p === 0 ? 6 : p === 1 ? -6 : 0}" text-anchor="${p === 0 ? 'start' : p === 1 ? 'end' : 'middle'}" font-size="16" font-weight="800" fill="${p < b.limit ? C.ink : C.onOver}">${s}</text>`;
+  return faces + box(0, b.limit, `fill="${C.within}"`) + box(b.limit, 1, `fill="${C.over}"`) + box(0, 1, 'fill="none" stroke="#fff" stroke-width="2"') + b.ticks.map((q) => number(q.x, q.n)).join('')
+    + `<path d="M${at(b.limit)} ${y - 7}V${y + h + 7}" stroke="${C.ink}" stroke-width="6"/><path d="M${at(b.limit)} ${y - 6}V${y + h + 6}" stroke="#fff" stroke-width="3"/>${box(...b.needle, `fill="${C.ink}" stroke="#fff" stroke-width="2"`, 5)}`
+    + `<text x="${at(b.limit)}" y="${y - 13}" text-anchor="middle" font-size="23" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="4" paint-order="stroke">${limit}</text>`;
 }
 const drawMeasure = (now) => (now.flat ? drawBar(now) : drawDial(now));
 /** Shows the dial as large as fits above the sheet. */
@@ -371,7 +372,7 @@ function drawGuide() {
   const svg = $('.guide');
   if (!svg) return;
   const box = svg.getBoundingClientRect(), at = guideAt(box.width, box.height, EDGE, FOOT);
-  if (M.spins(guide())) { const c = circleIn(box.width, box.height, EDGE), ring = (w, colour) => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="none" stroke="${colour}" stroke-width="${w}"/>`; svg.innerHTML = ring(7, '#0c2a3288') + ring(4, '#fff'); return; }
+  if (M.spins(guide())) { const c = circleIn(box.width, box.height, EDGE), ring = (w, colour) => `<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="none" stroke="${colour}" stroke-width="${w}"/>`; svg.innerHTML = ring(7, `${C.ink}88`) + ring(4, '#fff'); return; }
   svg.innerHTML = sketch(M.drawing(guide()), at, { id: 'g' });
 }
 /** Where the outline to turn stands on the stage: below the language button and above the ring and what is under it. */
@@ -388,7 +389,7 @@ function placeLabels() {
   const { w, h, long } = state.photo, faces = M.layerOutlines(state.marks).filter((f) => f.face !== null).map((f) => ({ layer: f.layer, points: f.points.map(onStage) }));
   state.labels = labelSpots(faces, cornersOnStage().map((c) => [c.x, c.y])).map(({ layer, x, y }) => { const [px, py] = toPhoto(state.view, x, y); return { n: M.layerNumber(state.marks, layer), u: (px - w / 2) / long, v: (py - h / 2) / long }; });
 }
-const number = ({ n, u, v }, size) => { const [x, y] = onStage({ u, v }); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${size}" font-weight="800" fill="#fff" stroke="#0c2a32" stroke-width="${size / 4}" paint-order="stroke">${n}</text>`; };
+const number = ({ n, u, v }, size) => { const [x, y] = onStage({ u, v }); return `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="${size}" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="${size / 4}" paint-order="stroke">${n}</text>`; };
 function fitStage() {
   const box = $('.stage').getBoundingClientRect(), size = { w: box.width, h: box.height };
   if (state.screen === 'turn') { state.view = aim(state.photo, size, state.marks.place, turnBox(size)); return; }
@@ -400,7 +401,7 @@ function fitStage() {
 function drawStage() {
   const v = state.view, m = state.marks, lines = $('svg.lines');
   Object.assign($('img.photo').style, { width: `${state.photo.w}px`, height: `${state.photo.h}px`, transform: `translate(${v.x}px, ${v.y}px) scale(${v.scale})` });
-  const double = (d, w, fill = 'none', op = 0) => `<path d="${d}" fill="${fill}" fill-opacity="${op}" stroke="#0c2a32" stroke-opacity=".7" stroke-width="${w + 2}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const double = (d, w, fill = 'none', op = 0) => `<path d="${d}" fill="${fill}" fill-opacity="${op}" stroke="${C.ink}" stroke-opacity=".7" stroke-width="${w + 2}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linejoin="round"/>`;
   if (state.screen === 'layer') {
     lines.innerHTML = sketch(M.layerOutlines(m), onStage, { id: 'l', width: 1.6, tint: 0.6 })
       + M.layerLabels(m).map((l) => number(l, 17)).join('');
@@ -418,7 +419,7 @@ function drawStage() {
   if (state.screen === 'find') { lines.innerHTML = ''; return; }
   if (state.screen === 'other') {
     const { faces, over } = state.other.found, all = faces.map((f) => path(f.points, onStage)).join('');
-    lines.innerHTML = `<mask id="o" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${over.map((f) => `<path d="${path(f.points, onStage)}" fill="#000"/>`).join('')}</mask><g mask="url(#o)" stroke-linejoin="round"><path d="${all}" fill="#ffe08a" fill-opacity=".22" stroke="#0c2a32" stroke-width="7.5"/><path d="${all}" fill="none" stroke="#ffe08a" stroke-width="4"/></g>`;
+    lines.innerHTML = `<mask id="o" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${over.map((f) => `<path d="${path(f.points, onStage)}" fill="#000"/>`).join('')}</mask><g mask="url(#o)" stroke-linejoin="round"><path d="${all}" fill="${C.third}" fill-opacity=".22" stroke="${C.ink}" stroke-width="7.5"/><path d="${all}" fill="none" stroke="${C.third}" stroke-width="4"/></g>`;
     return;
   }
   // Lines of a part behind another one are cut off where the nearer part covers them.
@@ -429,11 +430,11 @@ function drawStage() {
   }).join('');
   if (state.screen === 'colour') {
     const s = M.colourSpots(m, M.turnedGaps(m)[state.gapAt]);
-    if (s) lines.innerHTML += [s.a[0], s.b[0]].map(([u, w]) => { const [x, y] = onStage({ u, v: w }); return `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#0c2a32" stroke-width="7"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff" stroke-width="3.5"/>`; }).join('');
+    if (s) lines.innerHTML += [s.a[0], s.b[0]].map(([u, w]) => { const [x, y] = onStage({ u, v: w }); return `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${C.ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#fff" stroke-width="3.5"/>`; }).join('');
   }
   if (state.screen === 'points') {
-    const order = [...new Set(m.pins.map((p) => p.block))].sort((a, b) => a - b), shape = ['<circle r="7"', '<rect x="-7" y="-7" width="14" height="14"', '<rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"'], fill = ['#fff', '#bfe8ea', '#ffe08a'];
-    lines.innerHTML += drawMeasure(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="#0c2a32" stroke-width="2"/></g>`; }).join('');
+    const order = [...new Set(m.pins.map((p) => p.block))].sort((a, b) => a - b), shape = ['<circle r="7"', '<rect x="-7" y="-7" width="14" height="14"', '<rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"'], fill = ['#fff', C.within, C.third];
+    lines.innerHTML += drawMeasure(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="${C.ink}" stroke-width="2"/></g>`; }).join('');
   }
   if (state.screen === 'mark') { lines.innerHTML += state.labels.map((l) => number(l, 19)).join(''); drawPoints(); }
 }

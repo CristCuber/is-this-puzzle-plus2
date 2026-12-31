@@ -222,6 +222,7 @@ function turning(normals, from, to) {
 }
 function findSide(maps, puzzle, option, start, aimed) {
   const { best, rivals } = lookAllRound(maps, puzzle, option, start, aimed), alone = answer(best, nextOf(rivals), retold(puzzle, best, option));
+  if (best.gaps.every((_, i) => Math.abs(wrap((best.pose.turns[i] - best.pose.turns[i + 1]) / D, best.axis.step)) <= STILL)) return { ...alone, sure: false }; // nothing is off, so there is nothing to place
   const both = alone.sure ? null : withSecond(maps, puzzle, best, rivals);
   return both ? { ...answer(both.best, both.next, retold(puzzle, both.best, option)), sure: true } : alone;
 }

@@ -88,3 +88,19 @@ test('FR-004: the new screens have their words, in both languages', () => {
   for (const s of [TEXT.th, TEXT.en]) for (const k of ['find.title', 'find.detail', 'find.layer', 'find.mark', 'find.turn', 'check.title', 'check.tip', 'check.more', 'none.layer', 'none.mark', 'none.turn']) assert.ok(s[k]?.trim(), k);
   assert.match(TEXT.th['none.layer'], /ไม่ได้/); assert.match(TEXT.en['check.more'], /\{n\}/);
 });
+
+test('FR-006: a side that shines in another colour does not make the app choose a turn of half a circle', () => {
+  // as on a real FTO: the grey side of the turned layer reflects the sky and looks blue, red below it looks pale
+  const LOOK = { cap: [[92, 121, 166], [120, 82, 97], [202, 191, 13]], rest: [[76, 76, 74], [158, 17, 13], [136, 156, 196]] };
+  const o = axisOptions('fto')[2], gap = o.nearGap(2), base = startPose('fto', o, [gap]);
+  for (const turn of [60, -60]) {
+    const pose = { ...base, turns: gap === 0 ? [(turn * Math.PI) / 180, 0] : [0, (turn * Math.PI) / 180] }, m = { ...M.setOption(M.newMarks('fto'), 2) };
+    const shapes = M.outline({ ...m, gaps: m.gaps.map((_, g) => (g === gap ? 'turned' : 'aligned')), pose }), layer = gap === 0 ? 0 : 1, shared = [...new Set(shapes.filter((f) => f.block === layer && f.face !== null).map((f) => f.face))].filter((face) => shapes.some((f) => f.block !== layer && f.face === face));
+    assert.ok(shared.length, 'the same side is in view on both parts');
+    const plain = [[200, 30, 160], [20, 160, 60], [240, 130, 20], [30, 30, 30], [250, 250, 250], [60, 200, 220], [130, 90, 30], [90, 20, 140]];
+    const inIt = (p, u, v) => p.reduce((c, a, i) => { const b = p[(i + 1) % p.length]; return (a.v > v) !== (b.v > v) && u < ((b.u - a.u) * (v - a.v)) / (b.v - a.v) + a.u ? !c : c; }, false);
+    const sample = (u, v) => { const f = shapes.filter((x) => inIt(x.points, u, v)).at(-1); if (!f || f.face === null) return [128, 128, 128]; const i = shared.indexOf(f.face); return i < 0 ? plain[f.face] : LOOK[f.block === layer ? 'cap' : 'rest'][i % 2]; };
+    const k = M.placed(m, { gaps: [gap], pose, option: 2 }, sample), apart = k.pose.turns[0] - k.pose.turns[1], off = Math.abs(Math.atan2(Math.sin(apart), Math.cos(apart))) * (180 / Math.PI);
+    assert.ok(off < 65, `${off}`);
+  }
+});

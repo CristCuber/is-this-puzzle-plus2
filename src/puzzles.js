@@ -28,8 +28,8 @@ const nxn = (n) => ({
 export const PUZZLES = {
   222: nxn(2), 333: nxn(3), 444: nxn(4), 555: nxn(5), 666: nxn(6), 777: nxn(7),
   minx: { faces: solid(dodecaFaces), axes: axes(half(dodecaFaces), [0.692, -0.692], 72) }, // from corners marked on 7 photos of one real puzzle: 0.688 to 0.695
-  // A corner is 3 from the centre and the opposite face 1 on the other side: three equal layers.
-  pyram: { faces: solid(tetraFaces), axes: axes(tetraFaces.map((n) => scale(n, -1)), [5 / 3, 1 / 3], 120) },
+  // A corner is 3 from the centre and the opposite face 1 on the other side. Tip: 5/3 would be three equal layers, the one real puzzle measured has 1.80; this is where its photos fit best and most often.
+  pyram: { faces: solid(tetraFaces), axes: axes(tetraFaces.map((n) => scale(n, -1)), [1.72, 1 / 3], 120) },
   skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120), space: 0.06 },
   fto: { faces: solid(octaFaces), axes: axes(half(octaFaces), [1 / 3, -1 / 3], 120) },
   sq1: {

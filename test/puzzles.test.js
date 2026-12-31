@@ -79,3 +79,13 @@ test('unknown puzzles, axes and gaps are refused', () => {
   assert.throws(() => blocks('333', 'nope', []), /nope/);
   assert.throws(() => blocks('333', PUZZLES[333].axes[0].id, [2]), /gap/);
 });
+
+test('the tip of a Pyraminx is as long as on a real one', () => {
+  // Seen by eye on 4 photos of one puzzle (31 Dec 2026): along the bottom edge, from corner to corner, the seams of both tips. x in the pixels of each picture.
+  const share = [[80, 385, 732, 948], [38, 258, 612, 955], [172, 457, 780, 970], [22, 225, 560, 885]].map(([from, a, b, to]) => {
+    const odds = [a, b].map((x) => (x - from) / (to - x)), r = Math.sqrt(odds[0] / odds[1]); return r / (1 + r); // both tips are the same size, which gives the perspective
+  });
+  const measured = share.reduce((n, x) => n + x, 0) / share.length, { cuts } = PUZZLES.pyram.axes[0]; // a corner is 3 from the centre, the face across 1
+  assert.ok(Math.max(...share) - Math.min(...share) < 0.015, `${share}`);
+  assert.ok(Math.abs((3 - cuts[0]) / 4 - measured) <= 0.022, `${(3 - cuts[0]) / 4}, measured ${measured}`);
+});

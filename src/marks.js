@@ -199,7 +199,7 @@ export function propose(m, gap, sample) {
   }
   return best.m;
 }
-const NO_PAIR = 25; // colours further apart than this are two sides, so a match that is out of view is likelier
+const NO_PAIR = 28, FAR = 0.12; // colours further apart than this are two sides, so a match that is out of view is likelier; and for every degree of turn, a little less likely
 /** Like propose, but with every side in view on both parts: nobody has checked these points yet, and one side can be mostly glare. */
 function proposeAll(m, gap, sample) {
   const above = cuts(m).indexOf(gap), GRID = 12, FEW = 5;
@@ -216,7 +216,7 @@ function proposeAll(m, gap, sample) {
       const g = f.block === above && f.face !== null && all.find((x) => x.block === above + 1 && x.face === f.face), a = g && paint(all, order, f), b = g && paint(all, order, g);
       if (a && b) { const weight = Math.min(a.n, b.n); sum += weight * colourDistance(a.colour, b.colour); n += weight; }
     }
-    const apart = now.pose.turns[above] - now.pose.turns[above + 1], off = (n ? sum / n : NO_PAIR) + Math.abs(Math.atan2(Math.sin(apart), Math.cos(apart))) / 2; // between equals, the smaller turn
+    const apart = now.pose.turns[above] - now.pose.turns[above + 1], off = (n ? sum / n : NO_PAIR) + (FAR * 180 / Math.PI) * Math.abs(Math.atan2(Math.sin(apart), Math.cos(apart))); // shine changes colours: between near equals, the smaller turn
     if (!best || off < best.off) best = { off, m: now };
   }
   return best.m;
