@@ -2,16 +2,20 @@
 // Which layers are off is not known, so every gap is tried, and then pairs of them. It says when it is not sure.
 import { edgeMap, misplaced, strokes, unexplained } from './edges.js';
 import { axisOptions, handlesOf, slashStand, startPose, turnedPose, withSeams } from './pose.js';
-import { axisOf } from './puzzles.js';
-import { dot, len, rotate, scale } from './vec.js';
+import { pull } from './pull.js';
+import { PUZZLES, axisOf } from './puzzles.js';
+import { secondOn } from './second.js';
+import { add, cross, dot, len, rotate, scale } from './vec.js';
 
 // Set with one set of drawn photos and checked with another, and with the real ones: see PROJECT_LOG.
 const FITS = 0.18, LEAD = 0.03; // sure: lines this close to the edges, and this much better than any other reading
 const EXTRA = 0.25; // how much edges without a line count
 const HIDDEN = 0.15; // for a reading with a part that shows fewer than 3 corners
 const TWO = 0.012; // two layers off has to fit this much better than one
+const BOTH = 0.25; // sure with a second side off elsewhere: all lines together this close, on a scale of its own
 const STILL = 7; // degrees: less than this next to another gap is no second layer
-const UNRELIABLE = ['minx', 'skewb']; // too often sure of a wrong layer, or never sure
+const UNRELIABLE = ['skewb']; // never sure
+const EVERY_SIDE = ['minx', 'pyram', 'fto', 'sq1']; // here it is easy to choose another side than the one that is off
 const LENS = 0.75; // how far a lens may be from the usual one, as a logarithm: a live picture is often a part of the whole
 const D = Math.PI / 180;
 
@@ -61,6 +65,10 @@ function tools({ coarse, fine }, puzzle, axis, free) {
   };
   return { lines, rough: fit(coarse, 0.05, 0.035), first: fit(coarse, 0.05, 0.025), pair: fit(coarse, 0.03, 0.02), second: fit(coarse, 0.02, 0.015), last: fit(fine, 0.01, 0.01), judge };
 }
+const FAR_REACH = [0.05, 0.03], NEAR_REACH = [0.03, 0.02, 0.012, 0.006];
+const pulled = (map, puzzle, t, axis, x, reaches) => ({ ...x, p: pull(map, { p: x.p, posed: (p) => moved(x.from, p), drawn: (p) => t.lines(x, p), lens: 6, dir: axis.dir, normals: PUZZLES[puzzle].faces.map((f) => f.n), big: bigness(x), reaches }) });
+/** The last steps: pulled onto the edges if that helps, then small steps. */
+const close = (maps, puzzle, t, axis, x, steps, rounds) => { const y = pulled(maps.fine, puzzle, t, axis, x, NEAR_REACH), at = (z) => t.second({ ...z, big: bigness(z) }, z.p); return improve(t.last, at(y) < at(x) ? y : x, steps, rounds); };
 const answer = (x, next, more) => ({ gaps: x.gaps, pose: x.pose, cost: x.fit, lead: next - x.all, sure: x.fit < FITS && !x.few && next - x.all >= LEAD, ...more });
 
 /** Rough readings with one gap off, from every side the puzzle can be seen from, best first. Only the drawing on the photo moves here, which is quick. */
@@ -123,6 +131,101 @@ function findLayers(maps, puzzle, option, start, aimed) {
   return answer(a.best, a.next);
 }
 
+// ---- Every side at once, for shapes whose sides are easy to mix up.
+const LAYERS = 24, BEST = 12, BODIES = 4, OTHERS = 6, SAME = 0.97, AROUND = 18, AWAY = -0.35, SMALL = 5;
+const AIMED = { tilts: [-20, -7, 7, 20], lenses: [0.1, 0.5], places: NEAR.places, sizes: NEAR.sizes, twists: 9 };
+const LOOSE = { tilts: [-12, 12], lenses: [0.3], places: WIDE.places, sizes: WIDE.sizes, twists: 7 };
+
+const spun = (pose, dir, a) => ({ ...pose, right: rotate(pose.right, dir, a), down: rotate(pose.down, dir, a), fwd: rotate(pose.fwd, dir, a) });
+/** The way a part looks from the camera: along the axis, out of the puzzle. */
+const looks = (x) => { const s = x.axis.cuts[x.gaps[0]] < 0 ? -1 : 1; return [x.pose.right, x.pose.down, x.pose.fwd].map((v) => s * dot(v, x.axis.dir)); };
+/** The same layer, whichever axis and gap it goes by: on a Megaminx every layer looks like every other. */
+const sameLayer = (a, b) => a.gaps.length === b.gaps.length && dot(looks(a), looks(b)) > SAME && Math.abs(Math.abs(a.axis.cuts[a.gaps[0]]) - Math.abs(b.axis.cuts[b.gaps[0]])) < 0.01;
+const different = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => sameLayer(x, y)));
+
+function lookAllRound(maps, puzzle, option, start, aimed) {
+  const options = axisOptions(puzzle).map((o, i) => ({ ...o, option: i, ax: axisOf(puzzle, o.axis) })).filter((o) => o.ax.kind !== 'slash'), area = aimed ? AIMED : LOOSE, steps = stepsFor(start), byOption = {};
+  const toolsOf = (o) => (byOption[o.option] ??= tools(maps, puzzle, o.axis, 40));
+  const better = (x, map, step, rounds) => ({ ...x, ...improve(x.t[map], x, steps[step], rounds) });
+  const closed = (x) => ({ ...x, ...close(maps, puzzle, x.t, x.axis, x, steps[2], 8) });
+  const judged = (x) => ({ ...x, ...x.t.judge(x) });
+
+  // Sides that are not on top all look alike, so one of them is walked around completely.
+  const upright = options.filter((o) => o.upright > 0.99), chosen = options.find((o) => o.option === option && o.upright <= 0.99) ?? options.find((o) => o.upright <= 0.99), rows = [];
+  for (const o of chosen ? [...upright, chosen] : upright) {
+    const { cuts, dir, step } = o.ax, onTop = o.upright > 0.99, own = startPose(puzzle, o, [o.nearGap(cuts.length)]), views = Math.ceil((onTop ? step : 360) / AROUND), usual = usualSize(puzzle, o.option), t = toolsOf(o);
+    const twists = Array.from({ length: area.twists }, (_, i) => (-step / 2 + ((i + 0.5) * step) / area.twists) * D);
+    for (let g = 0; g < cuts.length; g++) {
+      const from = Array.from({ length: views }, (_, i) => { const turn = (v) => rotate(v, o.up, ((i * (onTop ? step : 360)) / views) * D); return { ...own, t: start.t, f: start.f, right: turn(own.right), down: turn(own.down), fwd: turn(own.fwd) }; }).filter((v) => onTop || -dot(v.fwd, dir) * (cuts[g] < 0 ? -1 : 1) >= AWAY);
+      if (from.length) rows.push(...spread(rough(maps, t, g, usual, from, { ...area, twists }), LAYERS, step * D).map((x) => ({ ...x, t, axis: o.ax, option: o.option })));
+    }
+  }
+  const good = rows.sort(byFit).slice(0, LAYERS).map((x) => better(x, 'first', 0, 10)).sort(byFit).slice(0, BEST).map((x) => better(pulled(maps.coarse, puzzle, x.t, x.axis, x, FAR_REACH), 'second', 1, 5)).sort(byFit);
+
+  // Where the puzzle stands is often right before the layer is: every layer is tried there.
+  const others = different(good.map(judged)).slice(0, BODIES).flatMap((x) => {
+    const body = x.axis.cuts[x.gaps[0]] < 0 ? spun(x.pose, x.axis.dir, -x.pose.turns[0]) : x.pose; // the larger part
+    return options.flatMap((o) => o.ax.cuts.map((cut, g) => {
+      const { step, dir } = o.ax, t = toolsOf(o);
+      return Array.from({ length: 12 }, (_, i) => -step / 2 + ((i + 0.5) * step) / 12).filter((a) => Math.abs(a) > SMALL).map((a) => {
+        const y = { gaps: [g], from: cut < 0 ? spun(body, dir, a * D) : body, usual: x.usual, p: [0, 0, 0, 0, 0, 0, 0, a * D], t, axis: o.ax, option: o.option };
+        return { ...y, fit: t.second({ ...y, big: bigness(y) }, y.p) };
+      }).sort(byFit)[0];
+    })).sort(byFit).slice(0, OTHERS).map((y) => better(y, 'second', 1, 10));
+  });
+  let one = different([...good, ...others].sort(byFit).map(judged)).slice(0, 5).map(closed).sort(byFit).map(judged);
+
+  // Two layers off on one axis.
+  let two = one.slice(0, 2).flatMap((x) => x.axis.cuts.flatMap((_, g) => {
+    if (g === x.gaps[0]) return [];
+    const { step } = x.axis, gaps = [g, x.gaps[0]].sort((a, b) => a - b), both = (mine, other) => ({ ...x, gaps, p: [...x.p.slice(0, TURNS), ...(g < x.gaps[0] ? [mine, other] : [other, mine])] });
+    return Array.from({ length: 10 }, (_, i) => (-step / 2 + ((i + 0.5) * step) / 10) * D).flatMap((a) => [both(a, x.p[TURNS]), both(a, x.p[TURNS] - a)]).map((y) => ({ ...y, fit: x.t.pair(y, y.p) })).sort(byFit).slice(0, 3).map((y) => better(y, 'second', 1, 10));
+  })).sort(byFit).slice(0, 3).map(closed);
+  if (two.length && two.sort(byFit)[0].fit < one[0].fit) one.push(...two[0].gaps.map((g, i) => judged(closed({ ...two[0], gaps: [g], p: [...two[0].p.slice(0, TURNS), two[0].p[TURNS + i]] }))));
+  one = different(one.sort(byAll));
+  two = different(two.filter((x) => x.p.slice(TURNS).every((a) => Math.abs(wrap(a / D, x.axis.step)) > STILL)).map(judged).sort(byAll));
+  const best = two.length && two[0].all < one[0].all - TWO ? two[0] : one[0];
+  return { best, rivals: [...one, ...two].filter((x) => x !== best) };
+}
+const nextOf = (rivals) => Math.min(1, ...rivals.map((x) => x.all));
+
+/** Not sure of one side because another one is off too? Then neither fits well alone and they rival each other, but both together fit. null if not. */
+function withSecond(maps, puzzle, best, rivals) {
+  if (best.few || best.gaps.length > 1 || Math.abs(wrap(best.p[TURNS] / D, best.axis.step)) <= STILL) return null;
+  const s = secondOn(maps.fine, { puzzle, option: best.option, gaps: best.gaps, pose: best.pose });
+  if (!s || s.fit >= BOTH) return null;
+  const view = [best.pose.right, best.pose.down, best.pose.fwd].map((v) => dot(v, s.dir)), next = nextOf(rivals.filter((x) => dot(looks(x), view) <= SAME));
+  return next - best.all >= LEAD ? { best: { ...best, pose: s.pose }, next } : null;
+}
+
+/** The same picture told with another side, one that looks alike when the puzzle is turned over: the one that was chosen, and layer 1 towards the camera. */
+function retold(puzzle, x, option) {
+  const o = axisOptions(puzzle), to = o[x.option].upright > 0.99 || o[option].upright > 0.99 || axisOf(puzzle, o[option].axis).kind === 'slash' ? x.option : option, axis = axisOf(puzzle, o[to].axis), { pose, gaps } = x, { cuts } = x.axis;
+  const both = cuts.every((c) => cuts.some((d) => Math.abs(c + d) < 1e-9)), near = dot(x.axis.dir, pose.fwd) <= 0, over = both && near !== o[to].near, turn = turning(PUZZLES[puzzle].faces.map((f) => f.n), x.axis.dir, scale(axis.dir, over ? -1 : 1));
+  if (!turn) return { option: x.option, gaps, pose };
+  let now = { ...pose, right: turn(pose.right), down: turn(pose.down), fwd: turn(pose.fwd) };
+  if (!over) return { option: to, gaps, pose: now };
+  const turns = [...pose.turns].reverse().map((a) => -a), last = turns.at(-1); // the last part is the one that stays
+  now = { ...spun(now, axis.dir, -last), turns: turns.map((a) => a - last) };
+  return { option: to, gaps: gaps.map((g) => cuts.length - 1 - g).reverse(), pose: now };
+}
+/** A way to turn the shape onto itself that takes `from` to `to`, or null. */
+function turning(normals, from, to) {
+  const frame = (a, b) => { const x = scale(a, 1 / len(a)), n = cross(a, b), z = scale(n, 1 / len(n)); return [x, cross(z, x), z]; };
+  const beside = normals.find((n) => Math.abs(dot(n, from)) < 0.99), mine = frame(from, beside);
+  for (const n of normals) {
+    if (Math.abs(dot(n, to) - dot(beside, from)) > 1e-6) continue;
+    const other = frame(to, n), turn = (v) => mine.reduce((sum, e, i) => add(sum, scale(other[i], dot(v, e))), [0, 0, 0]);
+    if (normals.every((v) => { const w = turn(v); return normals.some((q) => dot(q, w) > 1 - 1e-6); })) return turn;
+  }
+  return null;
+}
+function findSide(maps, puzzle, option, start, aimed) {
+  const { best, rivals } = lookAllRound(maps, puzzle, option, start, aimed), alone = answer(best, nextOf(rivals), retold(puzzle, best, option));
+  const both = alone.sure ? null : withSecond(maps, puzzle, best, rivals);
+  return both ? { ...answer(both.best, both.next, retold(puzzle, both.best, option)), sure: true } : alone;
+}
+
 /** A Square-1 off along its slash: it lies any way round, and only the circle around it is known. */
 function findSlash(maps, option, place) {
   const { axis } = axisOptions('sq1')[option], usual = usualSize('sq1', 0), t = tools(maps, 'sq1', axis, 25), list = [], best = [];
@@ -132,7 +235,7 @@ function findSlash(maps, option, place) {
   }
   for (const x of list.sort(byFit)) { if (best.length >= 16) break; if (!best.some(({ turn: o }) => o.end === x.turn.end && Math.abs(((o.spin - x.turn.spin + 540) % 360) - 180) < 20 && Math.abs(o.twist - x.turn.twist) < 20)) best.push(x); }
   const [s1, s2, s3] = stepsFor(best[0].from);
-  const all = best.map((x) => improve(t.first, x, s1, 12)).sort(byFit).slice(0, 8).map((x) => improve(t.second, x, s2, 14)).sort(byFit).slice(0, 5).map((x) => t.judge(improve(t.last, x, s3, 14))).sort(byAll);
+  const all = best.map((x) => improve(t.first, x, s1, 12)).sort(byFit).slice(0, 8).map((x) => improve(t.second, x, s2, 14)).sort(byFit).slice(0, 5).map((x) => t.judge(close(maps, 'sq1', t, axisOf('sq1', axis), x, s3, 14))).sort(byAll);
   const angle = (x) => Math.abs(x.pose.turns[0]), other = all.find((x) => Math.abs(angle(x) - angle(all[0])) > 6 * D);
   return answer(all[0], other?.all ?? 1, { turn: { ...all[0].turn, twist: Math.round(all[0].pose.turns[0] / D) } });
 }
@@ -141,9 +244,10 @@ function findSlash(maps, option, place) {
  * picture: { data, width, height }, 960 pixels on its long side, or 1440 when it was not aimed: there the puzzle is often small.
  * option: the side chosen on the camera; start: the pose of the outline there, or place: the circle there, for a slash;
  * aimed: the puzzle was held in that outline.
- * { gaps: those that are off, pose, sure, cost, lead, turn: for the outline turned by hand }
+ * { gaps: those that are off, pose, sure, cost, lead, option: the side that is off, turn: for the outline turned by hand }
  */
 export function findPuzzle(picture, { puzzle, option, start, place, aimed = true }) {
   const axis = axisOptions(puzzle)[option].axis, maps = { coarse: edgeMap(picture, 3), fine: edgeMap(picture, 1) };
-  return axisOf(puzzle, axis).kind === 'slash' ? findSlash(maps, option, place) : findLayers(maps, puzzle, option, start, aimed);
+  if (axisOf(puzzle, axis).kind === 'slash') return { ...findSlash(maps, option, place), option };
+  return EVERY_SIDE.includes(puzzle) ? findSide(maps, puzzle, option, start, aimed) : { ...findLayers(maps, puzzle, option, start, aimed), option };
 }

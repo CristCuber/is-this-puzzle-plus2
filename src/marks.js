@@ -111,6 +111,8 @@ export function gapList(m) {
   return m.gaps.map((state, gap) => { const k = pairNumber(m, gap); return { gap, k, state, a: k + 1, b: k + 2 }; }).sort((a, b) => a.k - b.k);
 }
 /** One gap and nothing to match with an earlier photo: the side alone says which layer is off. */
+/** Sides that do not touch can be off at the same time, but only the two ends of one axis are measured. */
+export const manySides = (m) => m.puzzle === 'minx';
 export const oneGap = (m) => m.gaps.length === 1 && !m.plan;
 /** What stays where it was: the part away from the gap that is off. */
 const stillTurn = (m, turns) => (slides(m) || axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0]);
@@ -224,7 +226,8 @@ function proposeAll(m, gap, sample) {
  * Marks from corners the app found by itself (see find.js), for a person to check; null when a part shows too few corners.
  * A layer that hardly shows stays "hidden". turn: how the outline of a slash lies, to go on by hand.
  */
-export function placed(m, { gaps, pose, turn }, sample) {
+export function placed(before, { gaps, pose, turn, option = before.option }, sample) {
+  const m = option === before.option ? before : setOption(before, option); // another side than the one chosen can be off
   const id = axisId(m), size = (pose.t[2] / startPose(m.puzzle, axisOptions(m.puzzle)[m.option], gaps).t[2]) ** 2; // areas as on the outline the app starts with
   const turnsFor = (cut) => [0, ...cut.map((g) => g + 1)].map((layer) => pose.turns[gaps.filter((g) => g < layer).length]);
   const inView = (gap) => {

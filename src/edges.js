@@ -88,19 +88,21 @@ export function strokes(faces, every = 0.012) {
   }
   return out;
 }
+/** How far a place in the photo is from the nearest edge of its own direction, at most `most`; all in parts of the long side. */
+export function distance({ w, h, near }) {
+  const long = Math.max(w, h);
+  return (u, v, across, most) => {
+    const x = u * long + w / 2, y = v * long + h / 2;
+    if (!(x >= 1 && y >= 1 && x < w - 2 && y < h - 2)) return most;
+    const a = Math.floor(x), b = Math.floor(y), p = x - a, q = y - b, i = b * w + a, m = near[Math.round((((across / Math.PI) % 1) + 1) % 1 * WAYS - 0.5 + WAYS) % WAYS];
+    return Math.min(most, (m[i] * (1 - p) * (1 - q) + m[i + 1] * p * (1 - q) + m[i + w] * (1 - p) * q + m[i + w + 1] * p * q) / long);
+  };
+}
 /** How far the strokes are from edges of their own direction: 0 all on one, 1 all `reach` or more away. reach: part of the long side. to: the drawing made k times as large, then shifted. */
-export function misplaced({ w, h, near }, list, reach, to = { k: 1, u: 0, v: 0 }) {
-  const long = Math.max(w, h), most = reach * long;
+export function misplaced(map, list, reach, to = { k: 1, u: 0, v: 0 }) {
+  const at = distance(map);
   let sum = 0, all = 0;
-  for (const [u, v, across, weight] of list) {
-    const x = (u * to.k + to.u) * long + w / 2, y = (v * to.k + to.v) * long + h / 2;
-    let d = most;
-    if (x >= 1 && y >= 1 && x < w - 2 && y < h - 2) {
-      const a = Math.floor(x), b = Math.floor(y), p = x - a, q = y - b, i = b * w + a, m = near[Math.round((((across / Math.PI) % 1) + 1) % 1 * WAYS - 0.5 + WAYS) % WAYS];
-      d = Math.min(most, m[i] * (1 - p) * (1 - q) + m[i + 1] * p * (1 - q) + m[i + w] * (1 - p) * q + m[i + w + 1] * p * q);
-    }
-    sum += (weight * d) / most; all += weight;
-  }
+  for (const [u, v, across, weight] of list) { sum += (weight * at(u * to.k + to.u, v * to.k + to.v, across, reach)) / reach; all += weight; }
   return all ? sum / all : 1;
 }
 /** The other way round: the part of the edges inside the outline that none of its lines explains. big: how large the puzzle is, 1 is usual. */

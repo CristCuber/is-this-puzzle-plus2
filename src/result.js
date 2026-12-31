@@ -27,15 +27,20 @@ function combine(list) {
 
 const ORDER = ['over', 'near', 'unseen', 'within', 'aligned'];
 
-/** readings: [{ pairs }], one per photo, all with the same pairs. */
-export function summarise(readings) {
+/** readings: [{ pairs }], one per photo, all with the same pairs. other: another side of the puzzle is off as well, and nobody has measured it. */
+export function summarise(readings, { other = false } = {}) {
   const ks = [...new Set(readings.flatMap((r) => r.pairs.map((p) => p.k)))].sort((a, b) => a - b);
   const pairs = ks.map((k) => ({ ...combine(readings.flatMap((r) => r.pairs.filter((p) => p.k === k))), id: k }));
-  const v = verdict(pairs), state = (p) => (v.over.includes(p.k) ? 'over' : v.near.includes(p.k) ? 'near' : !p.seen ? 'unseen' : p.byEye ? 'aligned' : 'within');
+  const v = verdict(other ? [...pairs, { id: 'other', seen: false }] : pairs), state = (p) => (v.over.includes(p.k) ? 'over' : v.near.includes(p.k) ? 'near' : !p.seen ? 'unseen' : p.byEye ? 'aligned' : 'within');
   const rows = pairs.map((p) => ({ k: p.k, state: state(p), angle: p.angle, band: measured(p) ? band(p) : null, limit: p.limit }));
   rows.sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || (b.angle ?? 0) - (a.angle ?? 0) || a.k - b.k);
-  return { kind: v.kind, possible: v.possible, rows, rules: [...new Set(pairs.map((p) => p.rule)), ...v.possible.map((o) => RULES.outcomes[o])] };
+  return { kind: other && v.kind !== 'dnf' ? 'other' : v.kind, possible: v.possible, rows, rules: [...new Set(pairs.map((p) => p.rule)), ...v.possible.map((o) => RULES.outcomes[o])] };
 }
+
+/** With another side off: 'dnf' when one more pair over the limit would make it that, else 'look': nothing can be said yet. */
+export const otherMeans = (summary) => (summary.possible[0] === 'plus2' ? 'dnf' : 'look');
+/** Whether one more photo can show something that is still missing. */
+export const canAdd = (summary) => summary.rows.some((r) => r.state === 'unseen' || r.state === 'near');
 
 /** What a photo to add has to show: the pairs not seen yet, or else those too near the limit. */
 export function nextPhoto(summary, first) {

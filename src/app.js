@@ -6,7 +6,7 @@ import { findInBackground } from './finder.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import { labelSpots } from './labels.js';
 import * as M from './marks.js';
-import { layerNames, nextPhoto, readMarks, summarise } from './result.js';
+import { canAdd, layerNames, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
 import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
@@ -17,13 +17,13 @@ import { aim, aimedPose, circleIn, dragStep, fitView, frameView, fromAim, fromGu
 
 const NAMES = { 222: '2x2', 333: '3x3', 444: '4x4', 555: '5x5', 666: '6x6', 777: '7x7', minx: 'Megaminx', pyram: 'Pyraminx', skewb: 'Skewb', sq1: 'Square-1', fto: 'FTO' };
 const PICK = ['222', '333', '444', '555', '666', '777', 'minx', 'pyram', 'skewb', 'sq1', 'fto'];
-const SLANT = 82, EDGE = 26, FOOT = 48, REACH = 40, LOUPE_ZOOM = 4, MARGIN = 36, LOOK = { aimed: 960, any: 1440 }; // screen pixels; loupe: times the zoom of the stage
+const SLANT = 82, EDGE = 26, FOOT = 48, REACH = 40, LOUPE_ZOOM = 4, MARGIN = 36, LOOK = { aimed: 960, any: 1440 }, WAIT = 6000; // screen pixels; loupe: times the zoom of the stage
 const app = document.getElementById('app'), $ = (s) => app.querySelector(s), $$ = (s) => [...app.querySelectorAll(s)];
 
 let saved = null;
 try { saved = localStorage.getItem('is-this-plus2-lang'); } catch { /* private window: just not remembered */ }
 const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages), puzzle: '333', photo: null, marks: null, view: null, camera: null, message: null, bad: null, gapAt: 0, held: null,
-  shots: [],   // finished photos: { photo, marks, reading }
+  shots: [],   // finished photos: { photo, marks, reading, other: 'off' or 'aligned' when a person was asked about another side }
   at: null,    // the finished photo being looked at
   slot: null,  // where a photo that is open for changes goes back to
   plan: null,  // what a photo to add has to show
@@ -31,6 +31,7 @@ const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages)
   pick: null,  // pair of layers on the dial
   step: 0,     // measurement on the points screen
   search: null, // the app is looking for the corners: { done, stop }
+  other: null, // it is looking for another side that is off: { done, stop, photo, found }
   labels: [],  // layer numbers on found points: [{ n, u, v }]
   choosing: false }; // the phone's own camera or photo list is open, and a photo may come back from it
 const freePhoto = (photo) => URL.revokeObjectURL(photo.url);
@@ -38,7 +39,7 @@ const rest = restAfter({ changed: (on) => app.classList.toggle('rest', on) }); /
 const last = lastResult(freePhoto); // the result before this puzzle, until its first photo
 const t = (key, values) => translate(state.lang, key, values);
 const pairName = (k) => pairText(state.lang, k, M.pairNames(state.shots[0].marks) ?? layerNames(state.shots[0].marks));
-const summary = () => summarise(state.shots.map((s) => s.reading));
+const summary = () => summarise(state.shots.map((s) => s.reading), { other: state.shots.some((s) => s.other === 'off') });
 /** Every measurement on every photo, to look back at: [{ at, pair }]. */
 const measurements = () => state.shots.flatMap((s, at) => s.reading.pairs.filter((p) => p.seen && !p.byEye).map((pair) => ({ at, pair })));
 
@@ -129,25 +130,33 @@ const SCREENS = {
           <div class="actions"><button class="side" data-do="rematch">${t('colour.wrong')}</button><button class="main" data-do="match" ${pair ? '' : 'disabled'}>${t(state.gapAt + 1 < gaps.length ? 'colour.next' : 'colour.right')}</button></div></div></div></section>`;
   },
 
+  other: () => `<section class="screen other">${stage()}
+    <div class="panel"><h1 tabindex="-1">${t('other.title')}</h1><p>${t('other.detail')}</p>
+      <div class="row"><button class="link" data-do="mark">${t('colour.back')}</button></div>
+      <div class="actions"><button class="side" data-do="answer" data-is="aligned">${t('other.aligned')}</button><button class="main" data-do="answer" data-is="off">${t('other.off')}</button></div></div></section>`,
+
   result: () => {
-    const s = summary(), row = s.rows.find((r) => r.k === state.pick), split = s.kind === 'unsure', open = split || s.kind === 'unseen';
+    const s = summary(), row = s.rows.find((r) => r.k === state.pick), split = s.kind === 'unsure', other = s.kind === 'other', open = split || s.kind === 'unseen' || (other && canAdd(s));
     const others = s.rows.filter((r) => r.state === 'aligned'), text = (r) => t(`row.${r.state}`, { pair: pairName(r.k), limit: r.limit }), many = s.rows.filter((r) => r.band !== null).length > 1;
     const line = (r) => {
       if (r.band === null) return `<li>${text(r)}</li>`;
       const label = `${many ? `<b>${Math.round(r.angle)}°</b>` : ''}<span>${text(r)}</span>`;
       return many ? `<li><button data-do="pair" data-k="${r.k}" aria-pressed="${r.k === state.pick}">${label}</button></li>` : `<li><strong>${label}</strong></li>`;
     };
-    const rows = [...s.rows.filter((r) => r.state !== 'aligned' || others.length === 1).map(line), ...(others.length > 1 ? [`<li>${t('row.others', { n: others.length })}</li>`] : [])];
+    const rows = [...s.rows.filter((r) => r.state !== 'aligned' || others.length === 1).map(line), ...(others.length > 1 ? [`<li>${t('row.others', { n: others.length })}</li>`] : []),
+      ...(other ? [`<li><strong>${t('other.row')}</strong></li>`] : s.kind !== 'dnf' && M.manySides(state.marks) ? [`<li><strong>${t('other.only')}</strong></li>`] : [])];
     const wide = row && Math.round(row.angle) > 99 ? 'wide' : '';
     const head = `<div class="head ${wide}">${row ? `<p class="angle">${Math.round(row.angle)}°<small>± ${Math.ceil(row.band - 0.05)}°</small></p>` : ''}<h1 tabindex="-1">${t(`result.${s.kind}`)}</h1></div>`;
     const rules = `<p>${t('result.rules', { rules: s.rules.join(', '), date: dateText(state.lang, RULES.date).replaceAll(' ', '\u00a0') })}</p>`, note = `<p class="aid">${t('result.note')}</p>`;
     const actions = `<div class="actions"><button class="side" data-do="points">${t('result.points')}</button>${open ? `<button class="main" data-do="more">${t('result.more')}</button>` : `<button class="main" data-do="fresh">${t('result.new')}</button>`}</div>`;
     const fresh = `<div class="last">${note}<button class="link" data-do="fresh">${t('result.new')}</button></div>`;
+    const may = `<p><strong>${t('result.may', { list: outcomesText(state.lang, s.possible) })}</strong></p>`;
     const word = (list) => (list.length === 1 && list[0] === 'ok' ? t('result.none') : outcomesText(state.lang, list));
     return `<section class="screen result ${s.kind} ${split ? `from-${s.possible[0]}` : ''}">${langButton()}${stage()}
       <div class="sheet">${head}<ul class="rows">${rows.join('')}</ul>
         ${split ? `<p>${t('result.cross')}</p>${rules}<p class="maybe">${word(s.possible.slice(0, 1))}</p></div><div class="sheet other ${s.possible.length > 2 ? 'long' : ''}"><p class="maybe">${word(s.possible.slice(1))}</p>${fresh}${actions}`
-    : s.kind === 'unseen' ? `<p>${t('result.missing')}</p><p><strong>${t('result.may', { list: outcomesText(state.lang, s.possible) })}</strong></p>${rules}${fresh}${actions}`
+    : other ? `${may}<p>${t(`other.${otherMeans(s)}`, { limit: s.rows[0].limit })}</p>${rules}${open ? fresh : note}${actions}`
+    : s.kind === 'unseen' ? `<p>${t('result.missing')}</p>${may}${rules}${fresh}${actions}`
       : `${rules}${note}${actions}`}</div></section>`;
   },
 
@@ -166,6 +175,7 @@ function show(screen = state.screen, { focus = screen !== state.screen, keep = f
   if (screen === 'result' || screen === 'points') openShot(screen);
   if (screen !== state.screen) rest.start();
   if (screen !== 'find') { state.search?.stop(); state.search = null; }
+  if (!['colour', 'other'].includes(screen)) { state.other?.stop(); state.other = null; if (state.screen === 'other') state.view = null; }
   state.screen = screen;
   document.documentElement.lang = state.lang;
   app.innerHTML = SCREENS[screen]();
@@ -210,14 +220,33 @@ async function usePhoto(blob, { aimed = false, place = null, guided = null } = {
   const next = M.spins(state.marks) ? 'turn' : aimed && M.oneGap(state.marks) ? 'mark' : 'layer'; // taken with the outline in view: the side is known
   if (canFind(state.marks)) await lookForCorners(img, next, guided); else show(next);
 }
-/** The app places the points first, and a person checks them. Not sure or no answer: on by hand, on the screen `next`. */
-async function lookForCorners(img, next, guided) {
-  const { puzzle, option, pose, place } = state.marks, { w, h, long } = state.photo, c = document.createElement('canvas'), k = (guided ? LOOK.aimed : LOOK.any) / long;
+/** The photo for the search, `size` pixels on its long side. */
+function pictureOf(img, size) {
+  const { w, h, long } = state.photo, c = document.createElement('canvas'), k = size / long;
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
-  const { data, width, height } = g.getImageData(0, 0, c.width, c.height), task = { puzzle, option, place, start: guided ? aimedPose(pose, guided) : pose, aimed: !!guided };
-  const search = { next, ...findInBackground({ data, width, height }, task) };
+  const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
+  return { data, width, height };
+}
+/** While a person checks the colours, the app looks whether another side is off too. */
+function lookForOther() {
+  state.other?.stop(); state.other = null;
+  const { photo, marks } = state;
+  if (!M.manySides(marks) || !M.canMark(marks) || state.shots.some((s) => s.other === 'off')) return;
+  const other = { photo, stop: () => {}, found: null };
+  state.other = other;
+  other.done = (async () => {
+    const img = new Image(); img.src = photo.url; await img.decode();
+    if (state.other !== other) return;
+    const size = Math.min(LOOK.any, Math.max(LOOK.aimed, 650 / spanOf(M.outline(marks)))), search = findInBackground(pictureOf(img, size), { second: true, puzzle: marks.puzzle, option: marks.option, gaps: M.cuts(marks), pose: marks.pose }, { patience: WAIT });
+    other.stop = search.stop; other.found = await search.done;
+  })().catch(() => {}); // without an answer the result still says to look at the other sides
+}
+/** The app places the points first, and a person checks them. Not sure or no answer: on by hand, on the screen `next`. */
+async function lookForCorners(img, next, guided) {
+  const { puzzle, option, pose, place } = state.marks, task = { puzzle, option, place, start: guided ? aimedPose(pose, guided) : pose, aimed: !!guided };
+  const search = { next, ...findInBackground(pictureOf(img, guided ? LOOK.aimed : LOOK.any), task) };
   state.search = search; show('find');
   const found = await search.done, marks = found?.sure ? M.placed(state.marks, found, sample) : null;
   if (state.search !== search) return; // a person went on meanwhile
@@ -230,13 +259,23 @@ function dropPhoto() {
 }
 /** Clears the table for the next puzzle; the result can still be brought back. */
 function setAside() { const { shots, puzzle, pick } = state; dropPhoto(); last.keep({ shots, puzzle, pick }); Object.assign(state, { shots: [], at: null, slot: null, plan: null, guide: null, pick: null, step: 0 }); }
-/** The person has confirmed everything on this photo. */
-function finish() {
+/** The person has confirmed the points and colours on this photo. Another side that seems off is asked about before any result. */
+async function finish() {
+  const { other, photo } = state;
+  if (other?.photo === photo) {
+    $$('.actions button').forEach((b) => { b.disabled = true; });
+    await other.done;
+    if (state.other !== other) return; // a person went back meanwhile
+    if (other.found) { state.view = null; show('other'); return; }
+  }
+  complete();
+}
+function complete(answer = null) {
   const reading = readMarks(state.marks, state.photo.w, state.photo.h);
   if (!reading.ok) { refuse(reading); return; }
-  const shot = { photo: state.photo, marks: state.marks, reading };
+  const shot = { photo: state.photo, marks: state.marks, reading, other: answer };
   state.shots.splice(state.slot ?? state.shots.length, 0, shot);
-  Object.assign(state, { slot: null, plan: null, pick: null });
+  Object.assign(state, { slot: null, plan: null, pick: null, other: null });
   show('result');
 }
 function refuse(r) { state.bad = r.worst ?? null; state.message = r.problem !== 'bad-fit' ? 'mark.few' : r.worst ? 'mark.bad' : 'mark.badall'; show('mark', { keep: true }); }
@@ -339,6 +378,7 @@ function drawGuide() {
 const turnBox = ({ w, h }) => { const top = 40, foot = M.slides(state.marks) ? 184 : 164, r = Math.max(40, Math.min(w * 0.42, (h - top - foot) / 2)); return { x: w / 2, y: top + (h - top - foot) / 2, r }; };
 function turn(change) { state.marks = M.setTurn(state.marks, change); fitStage(); drawStage(); }
 const moveUnder = (by) => turn({ place: moveAim(state.view, state.marks.place, turnBox(state.view.stage), by) });
+const spanOf = (faces) => { const { l, r, t: top, b } = boxOf(faces); return Math.max(r - l, b - top) / state.photo.long; };
 /** The box around faces on the photo, in its pixels. */
 function boxOf(faces) { const { w, h, long } = state.photo, xs = faces.flatMap((f) => f.points.map((q) => q.u * long + w / 2)), ys = faces.flatMap((f) => f.points.map((q) => q.v * long + h / 2)); return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; }
 /** The numbers stay at one place on the photo until a point is let go. */
@@ -353,6 +393,7 @@ function fitStage() {
   const box = $('.stage').getBoundingClientRect(), size = { w: box.width, h: box.height };
   if (state.screen === 'turn') { state.view = aim(state.photo, size, state.marks.place, turnBox(size)); return; }
   if (state.screen === 'mark' && state.marks.auto && !state.view) { state.view = frameView(state.photo, size, boxOf(M.outline(state.marks)), { l: MARGIN, r: size.w - MARGIN, t: MARGIN, b: size.h - 48 - MARGIN }); return; }
+  if (state.screen === 'other' && !state.view) { state.view = frameView(state.photo, size, boxOf([...M.outline(state.marks), ...state.other.found.faces]), { l: EDGE, r: size.w - EDGE, t: EDGE, b: size.h - 48 - EDGE }); return; }
   if (state.screen === 'result' || state.screen === 'points') { if (!state.view || state.view.stage.w !== size.w || state.view.stage.h !== size.h) state.view = frameDial(size); return; }
   state.view = state.view ? refitView(state.view, size) : fitView(state.photo, size);
 }
@@ -375,6 +416,11 @@ function drawStage() {
   }
   if (state.screen === 'result') { const now = dialNow(); lines.innerHTML = now ? drawMeasure(now) : ''; return; }
   if (state.screen === 'find') { lines.innerHTML = ''; return; }
+  if (state.screen === 'other') {
+    const { faces, over } = state.other.found, all = faces.map((f) => path(f.points, onStage)).join('');
+    lines.innerHTML = `<mask id="o" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${over.map((f) => `<path d="${path(f.points, onStage)}" fill="#000"/>`).join('')}</mask><g mask="url(#o)" stroke-linejoin="round"><path d="${all}" fill="#ffe08a" fill-opacity=".22" stroke="#0c2a32" stroke-width="7.5"/><path d="${all}" fill="none" stroke="#ffe08a" stroke-width="4"/></g>`;
+    return;
+  }
   // Lines of a part behind another one are cut off where the nearer part covers them.
   const faces = M.outline(m), order = [...new Set(faces.map((f) => f.block))];
   lines.innerHTML = order.map((block, i) => {
@@ -517,11 +563,12 @@ const DO = {
     settle();
     const r = M.solveMarks(state.marks, state.photo.w, state.photo.h);
     if (!r.ok) { refuse(r); return; }
-    if (M.needsColours(state.marks)) openColour(0); else finish();
+    if (M.needsColours(state.marks)) { openColour(0); lookForOther(); } else finish();
   },
   rematch() { state.marks = M.rematch(state.marks, M.turnedGaps(state.marks)[state.gapAt]); show(); $('[data-do=rematch]').focus(); },
   match() { if (state.gapAt + 1 < M.turnedGaps(state.marks).length) openColour(state.gapAt + 1); else finish(); },
   finish,
+  answer: ({ is }) => complete(is),
   swap() { state.marks = M.swapNumbers(state.marks); show(); $('[data-do=swap]').focus(); },
   result() { state.plan = null; dropPhoto(); show('result'); },
   pair({ k }) { state.pick = Number(k); state.view = null; show(); $(`[data-k="${k}"]`).focus(); },

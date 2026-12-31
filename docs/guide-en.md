@@ -54,7 +54,7 @@ When the points are there, check two things:
 
 Then tap **Check colours** or **Measure**.
 
-If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Megaminx and Skewb are always done by hand.
+If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Skewb is always done by hand.
 
 <p>
 <img src="images/en/find.jpg" width="240" alt="The app is finding the corners, with a button to choose the layer yourself">
@@ -71,6 +71,15 @@ Look at the two circles on the photo. Both must be on sides of the **same colour
 **See photo** means the app is not sure what the colour is called, so look at the photo yourself. Take care here: if the wrong sides are paired, the angle is wrong too. Some puzzles do not have this step.
 
 <p><img src="images/en/colour.jpg" width="240" alt="Colour check with two circles on sides of the same colour"></p>
+
+#### Megaminx: is another side off too?
+
+A Megaminx is measured one side at a time. If another side looks turned too, the app outlines it in yellow and asks before it shows the result. Check the real puzzle, then choose:
+
+- If that side is straight, tap **Aligned**.
+- If it is turned, tap **Off too**. The result then says **Not final**, because the app did not measure that side.
+
+The app may not ask even though another side is off, so always check the other sides on the real puzzle.
 
 ### 5. See the result
 
@@ -90,6 +99,7 @@ The result shows the measured angle, its margin and what it means under the limi
 | **DNF** | Two or more pairs are over the limit | The judge decides |
 | **Unclear** | The angle is too close to the limit for the app to say | Add a photo from another angle, or check the real puzzle |
 | **Not all seen** | A pair has not been seen and could change the result | Tap **Add a photo** |
+| **Not final** | Another side of a Megaminx is off, and the app did not measure it | Check on the real puzzle whether that side is over 36°. The judge decides |
 
 <p>
 <img src="images/en/result-plus2.jpg" width="240" alt="Result: 56 degrees, +2">
@@ -115,7 +125,7 @@ The limits and numbers are for the Regulations of 2 January 2027. They were read
 
 ## Place the points yourself
 
-Do this when the app could not place the points, after you tap **Choose layer myself** or **Change layer**, and always for Megaminx. For Skewb, turn the outline first: see the [next section](#skewb-and-square-1).
+Do this when the app could not place the points, after you tap **Choose layer myself** or **Change layer**. For Skewb, turn the outline first: see the [next section](#skewb-and-square-1).
 
 ### Say which layer is off
 

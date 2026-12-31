@@ -27,7 +27,7 @@ const nxn = (n) => ({
 // Skewb: from 14 corners marked on one real puzzle; without it the cut corners of both parts nearly coincide at 60°.
 export const PUZZLES = {
   222: nxn(2), 333: nxn(3), 444: nxn(4), 555: nxn(5), 666: nxn(6), 777: nxn(7),
-  minx: { faces: solid(dodecaFaces), axes: axes(half(dodecaFaces), [0.7, -0.7], 72) }, // assumed
+  minx: { faces: solid(dodecaFaces), axes: axes(half(dodecaFaces), [0.692, -0.692], 72) }, // from corners marked on 7 photos of one real puzzle: 0.688 to 0.695
   // A corner is 3 from the centre and the opposite face 1 on the other side: three equal layers.
   pyram: { faces: solid(tetraFaces), axes: axes(tetraFaces.map((n) => scale(n, -1)), [5 / 3, 1 / 3], 120) },
   skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120), space: 0.06 },

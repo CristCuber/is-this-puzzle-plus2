@@ -64,6 +64,6 @@ test('FR-004: a puzzle that is aligned is never read as far off', () => {
 });
 test('FR-004: only for the puzzles on which it was reliable, and never for an added photo', () => {
   const plan = { kind: 'a', flip: false, wanted: [1], known: [0] };
-  for (const id of Object.keys(PUZZLES)) assert.equal(canFind(M.newMarks(id)), !['minx', 'skewb'].includes(id), id);
+  for (const id of Object.keys(PUZZLES)) assert.equal(canFind(M.newMarks(id)), id !== 'skewb', id);
   assert.equal(canFind(M.newMarks('333', plan)), false);
 });

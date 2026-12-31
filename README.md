@@ -22,7 +22,7 @@
 ### ทำอะไรได้
 
 - ถ่ายภาพ แอปวางจุดบนมุมของลูกให้ คุณตรวจและแก้จุด แล้วแอปคำนวณมุมให้
-- ถ้าแอปไม่มั่นใจ จะไม่วางจุดให้ และให้คุณวางเอง (Megaminx และ Skewb วางเองทุกครั้ง)
+- ถ้าแอปไม่มั่นใจ จะไม่วางจุดให้ และให้คุณวางเอง (Skewb วางเองทุกครั้ง)
 - รองรับ 2x2 ถึง 7x7, Megaminx, Pyraminx, Skewb, Square-1 และ FTO (ไม่รองรับ Clock)
 - ตอบว่า **ก้ำกึ่ง** เมื่อมุมใกล้เกณฑ์เกินไป แทนการเดา
 - ใช้แบบออฟไลน์ได้หลังเปิดครั้งแรก และเพิ่มลงหน้าจอโฮมได้
@@ -45,8 +45,11 @@
 
 - **3x3:** ทดสอบกับภาพจริง 14 ภาพที่รู้มุม คลาดมากสุด 0.8° เมื่อวางจุดอย่างละเอียด การใช้งานจริงอาจคลาดมากกว่านี้ แอปจึงเผื่อไว้อย่างน้อย ±3°
 - **Skewb และ Square-1:** ลองกับภาพจริงแล้ว แต่ยังไม่มีค่ามุมจริงมาเทียบ
+- **Megaminx:** ภาพจริง 3 ภาพที่รู้มุมจากรูปถ่ายด้านบน ต่างไม่เกิน 2° เมื่อวางจุดอย่างละเอียด
 - **Puzzle อื่น:** ทดสอบกับภาพจำลองเท่านั้น
-- **จุดที่แอปวางให้:** กับภาพจริงของ 3x3 ชุดเดียวกัน แอปวางให้ 10 ถึง 13 จาก 14 ภาพ ขึ้นกับการเล็ง ทุกภาพที่วางให้ มุมคลาดไม่เกิน 2° แต่เป็นลูกเดียวและแสงเดียว กับภาพจำลอง 253 ภาพของ 9 puzzle แอปวางให้ 181 ภาพ ในจำนวนนี้จุดผิด 2 ภาพและจับคู่สีผิด 2 ภาพ ยิ่งชั้นเยอะยิ่งวางให้ได้น้อย จึงต้องตรวจจุดและสีทุกครั้ง
+- **จุดที่แอปวางให้ (ภาพจริง):** 3x3 ชุดเดียวกัน แอปวางให้ 10 ถึง 13 จาก 14 ภาพ ขึ้นกับการเล็ง ทุกภาพที่วางให้ มุมคลาดไม่เกิน 2° ส่วน Megaminx 13 ภาพ ลองเล็งหลายแบบรวม 156 ครั้ง วางให้ 128 ครั้ง ด้านที่วางให้บิดอยู่จริงทุกครั้ง ทั้งสองชนิดลองแค่อย่างละลูก
+- **Megaminx ที่บิดสองด้าน:** แอปวัดด้านเดียว และจะถามเมื่ออีกด้านดูเหมือนบิดด้วย ในภาพจริงที่บิดสองด้านและแอปวางจุดให้ ถาม 15 จาก 19 ครั้ง ถ้าอีกด้านโผล่ให้เห็นนิดเดียว แอปไม่ถาม ให้ดูด้านอื่นจากลูกจริงทุกครั้ง
+- **จุดที่แอปวางให้ (ภาพจำลอง):** 2x2 ถึง 7x7 วางให้ 93 จาก 142 ภาพ ยิ่งชั้นเยอะยิ่งวางให้ได้น้อย ส่วน Megaminx, Pyraminx, FTO และ Square-1 วางให้ 162 จาก 216 ภาพ ในจำนวนนี้จุดผิด 5 ภาพ และไม่เห็นชั้นที่เบี้ยวอีกชั้น 4 ภาพ จึงต้องตรวจจุด ชั้น และสีทุกครั้ง
 
 ### สำหรับผู้พัฒนา
 
@@ -74,7 +77,7 @@ A web app that uses a phone camera to help measure how many degrees a twisty puz
 ### What it does
 
 - Take a photo and the app places points on the corners. You check and correct them, and the app works out the angle.
-- If the app is not sure, it places nothing and you do it yourself (always for Megaminx and Skewb).
+- If the app is not sure, it places nothing and you do it yourself (always for Skewb).
 - Supports 2x2 to 7x7, Megaminx, Pyraminx, Skewb, Square-1 and FTO (not Clock).
 - Says **Unclear** when the angle is too close to the limit, instead of guessing.
 - Works offline after the first visit, and can be added to the home screen.
@@ -97,8 +100,11 @@ These are for the Regulations of 2 January 2027, read from the WCA's **draft** a
 
 - **3x3:** tested on 14 real photos with known angles. The largest error was 0.8° with carefully placed points. Everyday use can be less exact, so the app allows at least ±3°.
 - **Skewb and Square-1:** tried on real photos, but with no known angle to compare with.
+- **Megaminx:** on 3 real photos with an angle known from a photo taken from above, within 2° with carefully placed points.
 - **Other puzzles:** tested on simulated photos only.
-- **Points placed by the app:** on the same real 3x3 photos it placed them on 10 to 13 of 14, depending on the aim. Every one it placed was within 2° of the real angle, but this was one puzzle in one light. On 253 simulated photos of 9 puzzles it placed 181, with wrong points on 2 and wrongly paired colours on 2. The more layers, the less often it can. Always check the points and the colours.
+- **Points placed by the app (real photos):** on the same 3x3 photos it placed them on 10 to 13 of 14, depending on the aim. Every one it placed was within 2° of the real angle. On 13 photos of a Megaminx, aimed in different ways 156 times in all, it placed them 128 times, always on a side that really was off. Only one puzzle of each was tried.
+- **Megaminx with two sides off:** the app measures one side, and asks when another one looks turned too. On real photos with two sides off where it placed the points, it asked 15 out of 19 times. When the other side barely shows, it does not ask. Always check the other sides on the real puzzle.
+- **Points placed by the app (simulated photos):** it placed 93 of 142 for 2x2 to 7x7; the more layers, the less often it can. For Megaminx, Pyraminx, FTO and Square-1 it placed 162 of 216. On 5 of those the points were wrong, and on 4 it missed a second layer that was off. Always check the points, the layers and the colours.
 
 ### For developers
 

@@ -150,3 +150,24 @@ test('the photo is framed around the dial, inside the part of the stage that is 
   const over = frameView(photo, stage, { l: -900, t: 0, r: 3900, b: 4000 }, free), [x0] = toScreen(over, -900, 0), [x1] = toScreen(over, 3900, 0);
   assert.ok(x0 >= 11 && x1 <= 379, `${x0} ${x1}`); assert.ok(big.scale > 0);
 });
+
+const withOther = (...readings) => R.summarise(readings.map((pairs) => ({ pairs })), { other: true });
+test('FR-014: another side is off but not measured: never a clear result short of DNF', () => {
+  const over = withOther([pair(0, 52), eye(1)]);
+  assert.equal(over.kind, 'other'); assert.deepEqual(over.possible, ['plus2', 'dnf']); assert.deepEqual(over.rules, ['10f1', '10e3', '10e4']);
+  assert.deepEqual(over.rows.map((r) => r.k), [0, 1], 'the other side is not in the list of layers');
+  assert.deepEqual(withOther([pair(0, 20), eye(1)]).possible, ['ok', 'plus2']);
+  assert.deepEqual(withOther([pair(0, 46), eye(1)]).possible, ['ok', 'plus2', 'dnf']);
+  assert.deepEqual(withOther([pair(0, 20), unseen(1)]).possible, ['ok', 'plus2', 'dnf']);
+  assert.equal(withOther([pair(0, 52), pair(1, 60)]).kind, 'dnf', 'two are over already');
+});
+test('FR-014: what to say about the other side: DNF only when one pair is surely over', () => {
+  assert.equal(R.otherMeans(withOther([pair(0, 52), eye(1)])), 'dnf');
+  for (const list of [[pair(0, 20), eye(1)], [pair(0, 46), eye(1)], [pair(0, 20), unseen(1)]]) assert.equal(R.otherMeans(withOther(list)), 'look');
+});
+test('FR-014: a photo to add is only asked for when it can show something', () => {
+  assert.equal(R.canAdd(withOther([pair(0, 52), eye(1)])), false);
+  assert.equal(R.canAdd(withOther([pair(0, 52), unseen(1)])), true);
+  assert.equal(R.canAdd(sum([pair(0, 46), eye(1)])), true);
+  assert.equal(R.canAdd(sum([pair(0, 20), eye(1)])), false);
+});
