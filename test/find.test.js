@@ -68,6 +68,13 @@ test('FR-004: looking on the chosen side only: found there, and not sure when it
 test('FR-004: not sure of a picture without the puzzle', () => {
   assert.equal(findPuzzle(draw('333', 0, [0], null, { nothing: true }), { puzzle: '333', option: 0, start: start('333', 0) }).sure, false);
 });
+for (const [puzzle, gaps, twists, all] of [['444', [0, 2], [72, 74], false], ['444', [1, 2], [29, 19], false], ['555', [0, 3], [42, 42], false], ['555', [1, 3], [49, 57], false]]) {
+  test(`FR-004: ${puzzle}: two layers off, and neither is called aligned (gaps ${gaps}: ${twists})`, () => { // photo 7867: the bottom one was called aligned
+    const picture = draw(puzzle, 0, gaps, poseOf(puzzle, 0, gaps, { twists })), found = findPuzzle(picture, { puzzle, option: 0, start: start(puzzle, 0), all });
+    assert.ok(found.sure, `${found.cost} ${found.lead} ${found.gaps}`); assert.deepEqual(found.gaps, gaps);
+    const got = read(puzzle, 0, { picture, found }); gaps.forEach((g, i) => assert.ok(apart(puzzle, 0, twists[i], got[g]) < 4, `${got}`));
+  });
+}
 test('FR-004: two layers off that it cannot tell apart: it says so instead of guessing', () => {
   const s = search('333', 0, [0, 1], [40, 25]);
   if (s.found.sure) { const got = read('333', 0, s); [40, 25].forEach((a, g) => assert.ok(apart('333', 0, a, got[g]) < 4, `${got}`)); }

@@ -1,7 +1,7 @@
 // Catching the puzzle from the live camera: search, follow, keep one still picture. Time and workers are played here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE_UP, HOLD, canCatch, sureEnough, tasksFor, watch } from '../src/live.js';
+import { HOLD, canCatch, nearly, sureEnough, tasksFor, watch } from '../src/live.js';
 import * as M from '../src/marks.js';
 import { axisOptions } from '../src/pose.js';
 import { followInBackground } from '../src/finder.js';
@@ -53,6 +53,7 @@ test('FR-019: a live picture is softer than a photo: a reading that is far ahead
   assert.equal(sureEnough(FOUND, '333'), true); assert.equal(sureEnough(null, '333'), false);
   assert.equal(sureEnough(like(-34, 0.193, 0.159), '333'), true, 'photo 7768 as the camera sees it');
   assert.equal(sureEnough(like(34, 0.23, 0.3), '333'), false, 'lines not on the edges'); assert.equal(sureEnough(like(34, 0.15, 0.03), '333'), false, 'another reading is as good');
+  for (const [id, lead, ok] of [['444', 0.1, false], ['555', 0.14, false], ['444', 0.16, true], ['333', 0.12, true]]) assert.equal(sureEnough(like(-27, 0.21, lead), id), ok, `${id} ${lead}: with four layers or more another one may be off too (photo 7867)`);
   for (const deg of [0, 2, -5, 88, 92, 180]) assert.equal(sureEnough(like(deg, 0.1, 0.8), '333'), false, `${deg} is straight`);
   assert.equal(sureEnough(like(74, 0.1, 0.8), 'minx'), false); assert.equal(sureEnough(like(30, 0.15, 0.3, { gaps: [0, 1], pose: { turns: [0.55, 0.02, 0] } }), '333'), false, 'one of two is straight');
 });
@@ -114,9 +115,25 @@ test('FR-021: a blurred picture is not kept, the next sharp one is; a grainy cam
 test('FR-021: on a slow phone a second needs at least four pictures', async () => {
   const r = await play({ every: 700, search: () => SOFT }); assert.ok(r.held.length >= 4); assert.equal(r.caught.length, 1);
 });
-test('FR-023: not found for 10 seconds is said, also during a long search, and the search goes on', async () => {
-  const r = await play({ takes: 4000, search: (n) => (n < 4 ? { sure: false } : FOUND) });
-  const none = r.modes.find((m) => m[0] === 'none'); assert.equal(none[1], GIVE_UP); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got']); assert.equal(r.caught.length, 1);
+const says = (list, more = {}) => play({ search: (n) => (n < list.length ? list[n] : FOUND), ...more }).then((r) => r.modes.map((m) => m[0])), FAR = { ...FOUND, sure: false, cost: 0.5, lead: 0 }, NEAR = { ...FOUND, sure: false, cost: 0.27, lead: 0.02 };
+test('FR-023: not clear in two searches is said, however long one takes, and the search goes on', async () => {
+  for (const takes of [1500, 8000]) { const r = await play({ takes, search: (n) => (n < 3 ? FAR : FOUND) }), none = r.modes.find((m) => m[0] === 'none'); assert.ok(none[1] >= 2 * takes && none[1] < 2 * takes + 1000, `${none[1]}`); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got']); assert.equal(r.caught.length, 1); }
+  assert.deepEqual(await says([FAR]), ['look', 'got'], 'one search that is not clear is usual'); assert.deepEqual(await says([null, null]), ['look', 'none', 'got'], 'no answer is not clear either');
+});
+test('FR-023: lines that nearly fit: keep this view; but not for ever, and not for a puzzle with straight layers', async () => {
+  assert.deepEqual(await says([NEAR]), ['look', 'near', 'got']); assert.deepEqual(await says([FAR, NEAR]), ['look', 'near', 'got']); assert.deepEqual(await says([FAR, FAR, NEAR]), ['look', 'none', 'near', 'got']);
+  assert.deepEqual(await says([NEAR, NEAR, NEAR, NEAR]), ['look', 'near', 'none', 'got'], 'the same view again and again does not help'); assert.deepEqual(await says([NEAR, FAR, FAR]), ['look', 'near', 'look', 'none', 'got']);
+  const like = (deg, cost, more) => ({ ...NEAR, cost, pose: { turns: [(deg * Math.PI) / 180, 0] }, ...more });
+  assert.equal(nearly(like(30, 0.27), '333'), true); assert.equal(nearly(like(30, 0.31), '333'), false); assert.equal(nearly(null, '333'), false); assert.equal(nearly({ sure: false }, '333'), false);
+  for (const deg of [0, 3, -5, 88, 91]) assert.equal(nearly(like(deg, 0.1), '333'), false, `${deg} is straight`);
+  assert.equal(nearly(like(90, 0.2, { option: SLASH }), 'sq1'), true); assert.equal(nearly(like(178, 0.2, { option: SLASH }), 'sq1'), false); assert.equal(nearly(like(48, 0.28), 'skewb'), true);
+});
+test('FR-023, FR-010: an answer that cannot be meant is not worth keeping the view for', async () => {
+  let n = 0; const r = await play({ fits: () => n++ >= 2 }); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got']);
+});
+test('FR-023: what the camera says has its words, in both languages', () => {
+  for (const s of [TEXT.th, TEXT.en]) for (const k of ['look', 'fill', 'near', 'which', 'none', 'help', 'got', 'hold']) assert.ok(s[`live.${k}`]?.trim(), k);
+  assert.match(TEXT.th['live.look'], /ถือค้าง/); assert.match(TEXT.th['live.near'], /ถือมุมนี้/); assert.match(TEXT.th['live.none'], /ขยับมุม/); assert.match(TEXT.th['live.help'], /ทุกชั้นตรง/); assert.match(TEXT.en['live.help'], /[Ss]traight/);
 });
 test('NFR-010: leaving the camera stops the search and the following, and nothing is shown after', async () => {
   for (const stopAt of [700, 1650, 1900, 2300]) { const r = await play({ stopAt, until: 30000 }); assert.equal(r.open, 0, `${stopAt}`); assert.equal(r.after, 0); assert.equal(r.caught.length, 0); assert.ok(r.now < 14000); }

@@ -40,7 +40,11 @@ Tap **I understand, start**, then **Change puzzle** to pick the type. The app st
 2. The app looks for the puzzle by itself, which takes a few seconds. When it finds it, lines appear on the puzzle.
 3. Hold still until the yellow ring is full. The app takes the picture itself and goes on to the check.
 
-If it says **Not found yet**, the app keeps looking. Try another view, or tap **Shoot it**. A puzzle with straight layers is never found.
+While it looks, a white line goes round the circle, and the words on the picture say what to do. Their colour changes with them:
+- **Checking, hold still:** (dark blue) the app is searching. Some puzzles take several seconds.
+- **Puzzle seen, keep this view:** (light blue) the lines nearly fit. A little longer often does it.
+- **Not clear, try another view:** (red) the app keeps looking. Try another view, or tap **Shoot it**. A puzzle with straight layers is never found.
+- **Found it, hold still:** (green) hold still until the yellow ring is full. The app takes the picture itself.
 
 If you already have a photo, tap **Choose photo**.
 
@@ -210,7 +214,7 @@ The app combines all photos into one result.
 | Problem | What to do |
 |---|---|
 | The camera does not open | Allow the camera for this site in your browser settings and close other apps that use it, or tap **Choose photo** |
-| It says Not found yet | A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap **Shoot it** |
+| It says Not clear, try another view | A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap **Shoot it** |
 | The app could not place points on this photo | Place them yourself, or take a new photo with the whole puzzle in the picture, filling the circle |
 | "The points do not fit the shape of the puzzle" | Check the red point first. If none is red, zoom in and check them all, and check that you chose the right layer |
 | Points end up on the wrong corners | Tap **Change layer** or **Turn outline**, bring the outline close to the puzzle, then place them again |

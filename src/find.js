@@ -118,16 +118,14 @@ function look(maps, puzzle, option, start, area) {
   let two = [];
   for (const x of one.slice(0, 2)) for (let g = 0; g < count; g++) {
     if (g === x.gaps[0]) continue;
-    const gaps = [g, x.gaps[0]].sort((a, b) => a - b), with2 = (mine, other) => ({ gaps, from: x.from, usual, p: [...x.p.slice(0, TURNS), ...(g < x.gaps[0] ? [mine, other] : [other, mine])] });
-    two.push(...twists.flatMap((a) => [with2(a, x.p[TURNS]), with2(a, x.p[TURNS] - a)]).map((y) => ({ ...y, fit: t.pair(y, y.p) })).sort(byFit).slice(0, 3).map((y) => improve(t.second, y, s2, 10)));
+    two.push(...pairsFirst(besides(x, g, { ...axis, step }, twists.length).map((y) => ({ ...y, fit: t.pair(y, y.p) })), step, 3).map((y) => improve(t.second, y, s2, 10)));
   }
-  two = two.sort(byFit).filter((x, i, all) => all.findIndex((y) => `${y.gaps}` === `${x.gaps}`) === i).slice(0, 3).map((x) => improve(t.last, x, s3, 12)).sort(byFit);
+  two = pairsFirst(two.sort(byFit).filter((x, i, all) => all.findIndex((y) => `${y.gaps}` === `${x.gaps}` && allOff(step)(y) === allOff(step)(x)) === i), step, 3).map((x) => improve(t.last, x, s3, 12)).sort(byFit);
   // a pair that fits better also shows where each of its gaps would stand on its own
   if (two[0]?.fit < one[0].fit) one.push(...two[0].gaps.map((g, i) => improve(t.last, improve(t.second, { gaps: [g], from: two[0].from, usual, p: [...two[0].p.slice(0, TURNS), two[0].p[TURNS + i]] }, s2, 10), s3, 12)));
 
   one = one.map(t.judge).sort(byAll).filter((x, i, all) => all.findIndex((y) => y.gaps[0] === x.gaps[0]) === i);
-  const turnedBy = (a) => Math.abs(wrap(a / D, step));
-  two = two.map(t.judge).filter((x) => x.p.slice(TURNS).every((a) => turnedBy(a) > STILL)).sort(byAll);
+  two = two.map(t.judge).filter(allOff(step)).sort(byAll);
   const best = two.length && two[0].all < one[0].all - TWO ? two[0] : one[0];
   return { best, next: Math.min(1, ...[...one, ...two].filter((x) => x !== best).map((x) => x.all)) };
 }
@@ -155,6 +153,21 @@ const different = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => 
 /** The layers of a Square-1 only go one way, so when it lies on its side none of its options stands like that. */
 const onItsSide = (o) => { const { dir } = o.ax, up = [dir[1], dir[2], dir[0]]; return { ...o, lies: true, up, eye: add(scale(up, Math.sin(ABOVE)), scale(dir, Math.cos(ABOVE))), upright: 0 }; };
 const ABOVE = 40 * D; // how high the camera is, as for the outline
+
+/** Starts for a second gap off beside the one of x: at every angle the parts beside the new gap turn, one at a time, and all the others stay where they are in the photo. */
+function besides(x, g, { step, dir }, tries) {
+  const gaps = [g, x.gaps[0]].sort((a, b) => a - b), below = g > x.gaps[0], known = x.p[TURNS], both = (mine, other, more) => ({ ...x, gaps, p: [...x.p.slice(0, TURNS), ...(below ? [other, mine] : [mine, other])], ...more });
+  return Array.from({ length: tries }, (_, i) => (-step / 2 + ((i + 0.5) * step) / tries) * D).flatMap((a) => {
+    if (!below) return [both(a, known), both(a, known - a)];
+    const last = both(a, known, { from: spun(x.from, dir, a) }); // the pose goes by the last part, so when that one turns the pose turns, and the rest turns back
+    last.p.splice(0, 3, ...rotate(x.p.slice(0, 3), dir, a));
+    return [last, both(a, known), both(a, known - a)];
+  });
+}
+/** Whether every gap is off by more than next to nothing. */
+const allOff = (step) => (x) => x.p.slice(TURNS).every((a) => Math.abs(wrap(a / D, step)) > STILL);
+/** The best few with two layers off, and besides the best one that is nearly one layer: that shows where the one stands, but takes no place from the others. */
+const pairsFirst = (list, step, n) => { const off = allOff(step), sorted = list.sort(byFit); return [...sorted.filter(off).slice(0, n), ...sorted.filter((x) => !off(x)).slice(0, 1)]; };
 
 function lookAllRound(maps, puzzle, option, start, aimed) {
   const options = axisOptions(puzzle).map((o, i) => ({ ...o, option: i, ax: axisOf(puzzle, o.axis) })).filter((o) => o.ax.kind !== 'slash'), area = aimed ? AIMED : LOOSE, steps = stepsFor(start), byOption = {};
@@ -192,12 +205,12 @@ function lookAllRound(maps, puzzle, option, start, aimed) {
   // Two layers off on one axis.
   let two = one.slice(0, 2).flatMap((x) => x.axis.cuts.flatMap((_, g) => {
     if (g === x.gaps[0]) return [];
-    const { step } = x.axis, gaps = [g, x.gaps[0]].sort((a, b) => a - b), both = (mine, other) => ({ ...x, gaps, p: [...x.p.slice(0, TURNS), ...(g < x.gaps[0] ? [mine, other] : [other, mine])] });
-    return Array.from({ length: 10 }, (_, i) => (-step / 2 + ((i + 0.5) * step) / 10) * D).flatMap((a) => [both(a, x.p[TURNS]), both(a, x.p[TURNS] - a)]).map((y) => ({ ...y, fit: x.t.pair(y, y.p) })).sort(byFit).slice(0, 3).map((y) => better(y, 'second', 1, 10));
-  })).sort(byFit).slice(0, 3).map(closed);
+    return pairsFirst(besides(x, g, x.axis, 10).map((y) => ({ ...y, fit: x.t.pair(y, y.p) })), x.axis.step, 3).map((y) => better(y, 'second', 1, 10));
+  }));
+  two = pairsFirst(two, one[0].axis.step, 3).map(closed);
   if (two.length && two.sort(byFit)[0].fit < one[0].fit) one.push(...two[0].gaps.map((g, i) => judged(closed({ ...two[0], gaps: [g], p: [...two[0].p.slice(0, TURNS), two[0].p[TURNS + i]] }))));
   one = different(one.sort(byAll));
-  two = different(two.filter((x) => x.p.slice(TURNS).every((a) => Math.abs(wrap(a / D, x.axis.step)) > STILL)).map(judged).sort(byAll));
+  two = different(two.filter((x) => allOff(x.axis.step)(x)).map(judged).sort(byAll));
   const best = two.length && two[0].all < one[0].all - TWO ? two[0] : one[0];
   return { best, rivals: [...one, ...two].filter((x) => x !== best) };
 }
@@ -208,7 +221,7 @@ function withSecond(maps, puzzle, best, rivals) {
   if (best.few || best.gaps.length > 1 || Math.abs(wrap(best.p[TURNS] / D, best.axis.step)) <= STILL) return null;
   const s = secondOn(maps.fine, { puzzle, option: best.option, gaps: best.gaps, pose: best.pose });
   if (!s || s.fit >= BOTH) return null;
-  const view = [best.pose.right, best.pose.down, best.pose.fwd].map((v) => dot(v, s.dir)), next = nextOf(rivals.filter((x) => dot(looks(x), view) <= SAME));
+  const view = [best.pose.right, best.pose.down, best.pose.fwd].map((v) => dot(v, s.dir)), more = (x) => x.gaps.length > 1 && x.option === best.option && x.gaps.includes(best.gaps[0]), next = nextOf(rivals.filter((x) => dot(looks(x), view) <= SAME && !more(x))); // more: this one and the layer across, which only makes up for the second side
   return next - best.all >= LEAD ? { best: { ...best, pose: s.pose }, next } : null;
 }
 

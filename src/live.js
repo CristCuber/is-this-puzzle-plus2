@@ -6,7 +6,8 @@ import { axisOf } from './puzzles.js';
 import { BLURRED, LOST, room } from './track.js';
 import { aimedPose } from './view.js';
 
-export const HOLD = 700, GIVE_UP = 10000; // milliseconds: followed without a break (a whole second felt long on a phone); searched in vain before saying so
+export const HOLD = 700; // milliseconds: followed without a break (a whole second felt long on a phone)
+const NEAR = 0.3, AGAIN = 2, VAIN = 2; // fit of lines that nearly lie on the edges: on a phone the next search was sure 8 times out of 10; searches in a row to keep a view for; searches that are not clear before saying so
 const SWING = 2, ENOUGH = 4, MISSES = 3; // degrees an angle may swing meanwhile; pictures it takes at least; bad pictures in a row until it is lost
 const LONG = 3000; // milliseconds to follow without keeping a picture, when there is the one from the search
 const TURNED = 8; // degrees: nobody turns a layer meanwhile, so an angle this far from the one that was found belongs to a wrong place
@@ -30,15 +31,22 @@ export const canCatch = canFind;
 const degrees = ({ pose, gaps }) => gaps.map((_, i) => ((pose.turns[i] - pose.turns[i + 1]) * 180) / Math.PI);
 // A live picture is softer than a photo, so its lines fit a little worse. Then the reading has to be far ahead of any other.
 // A straight puzzle can look like that too, turned by next to nothing: see PROJECT_LOG for the numbers.
-const SOFT = 0.22, AHEAD = 0.1, STRAIGHT = 7; // fit, lead, degrees
+const SOFT = 0.22, AHEAD = 0.1, MANY = 0.15, STRAIGHT = 7; // fit, lead, lead with four layers or more, degrees
+/** Whether every gap that was read as off is off by more than next to nothing. */
+function bent(found, puzzle) {
+  const step = axisOf(puzzle, axisOptions(puzzle)[found.option].axis).step ?? 180, off = (a) => Math.abs(((((a + step / 2) % step) + step) % step) - step / 2);
+  return degrees(found).every((a) => off(a) > STRAIGHT);
+}
 export function sureEnough(found, puzzle) {
   if (!found || found.sure) return !!found;
   if (!(found.cost < SOFT && found.lead >= AHEAD)) return false;
-  const { kind, step } = axisOf(puzzle, axisOptions(puzzle)[found.option].axis);
+  const { kind, cuts } = axisOf(puzzle, axisOptions(puzzle)[found.option].axis);
+  if (cuts.length > 2 && found.lead < MANY) return false; // there one more layer that is off changes the fit less
   if (kind === 'slash' || puzzle === 'skewb') return false; // near 60 degrees both ways round look much the same; turned by about 90 degrees it looks much the same turned by 95
-  const off = (a) => Math.abs(((((a + step / 2) % step) + step) % step) - step / 2);
-  return degrees(found).every((a) => off(a) > STRAIGHT);
+  return bent(found, puzzle);
 }
+/** Not sure, but the lines nearly fit a puzzle with a layer off, so the same view is worth another search. */
+export const nearly = (found, puzzle) => !!found && found.cost < NEAR && bent(found, puzzle);
 
 /** The end of the list during which no angle swings too much. */
 function calm(list) {
@@ -55,16 +63,16 @@ function calm(list) {
 /**
  * puzzle: its name; picture(): what the camera sees now, small, or null; still(): the same with a full photo of that very moment, { picture, photo };
  * letGo(photo): that one is not needed; fits(found): whether it can be the puzzle that is meant, else the search goes on; search(picture, n): the n-th search, { done, stop } as in finder.js; follower(): { step(picture, { state, wide, close }), stop };
- * changed({ mode: 'look', 'none' or 'got', state, held: 0 to 1 }): show it; caught({ photo, state }): the end.
+ * changed({ mode: 'look', 'near' (keep this view), 'none' (not clear, try another) or 'got', state, held: 0 to 1 }): show it; caught({ photo, state }): the end.
  * Returns { stop }. Nothing is called after it.
  */
 export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => true, search, follower, changed, caught, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = (id) => clearTimeout(id) }) {
-  let over = false, job = null, line = null, clock = null, tries = 0, taking = null, turn = null; // turn: how the outline of a slash lies, to go on by hand
+  let over = false, job = null, line = null, tries = 0, taking = null, turn = null; // turn: how the outline of a slash lies, to go on by hand
   let spare = null; // the photo a search runs on, as good as one taken by hand
   const waits = new Set(), pause = (ms) => new Promise((ok) => { const id = later(() => { waits.delete(id); ok(); }, ms); waits.add(id); });
   const drop = () => { if (spare) letGo(spare); spare = null; };
   const end = (photo, state) => { if (spare === photo) spare = null; stop(); caught({ photo, state }); };
-  const stop = () => { over = true; drop(); taking?.stop(); job?.stop(); line?.stop(); cancel(clock); waits.forEach(cancel); waits.clear(); };
+  const stop = () => { over = true; drop(); taking?.stop(); job?.stop(); line?.stop(); waits.forEach(cancel); waits.clear(); };
 
   /** Takes a picture now and then until it is stopped: the hand moves on during a search. stop() gives a few of them, evenly, up to the last. */
   function meanwhile() {
@@ -75,16 +83,19 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
   }
   /** Searches until it is sure. */
   async function look() {
-    changed({ mode: 'look', state: null, held: 0 });
-    clock = later(() => changed({ mode: 'none', state: null, held: 0 }), GIVE_UP);
+    const say = (mode) => changed({ mode, state: null, held: 0 }); let near = 0, vain = 0;
+    say('look');
     while (!over) {
       const kept = still();
       if (!kept) { await pause(WAIT); continue; }
       spare = kept.photo; job = search(kept.picture, tries++); taking = meanwhile();
       const found = await job.done, past = taking.stop(); job = null;
       if (over) return null;
-      if (sureEnough(found, puzzle) && fits(found)) { cancel(clock); turn = found.turn ?? null; if (!found.sure) drop(); return { state: { option: found.option, gaps: found.gaps, pose: found.pose, ...(found.hollow && { hollow: true }) }, past }; }
+      if (sureEnough(found, puzzle) && fits(found)) { turn = found.turn ?? null; if (!found.sure) drop(); return { state: { option: found.option, gaps: found.gaps, pose: found.pose, ...(found.hollow && { hollow: true }) }, past }; }
       drop();
+      const again = !sureEnough(found, puzzle) && nearly(found, puzzle) && fits(found) && ++near <= AGAIN; // what cannot be meant is no reason to keep the view
+      if (!again) vain++;
+      say(again ? 'near' : vain >= VAIN || near > AGAIN ? 'none' : 'look');
       await pause(found ? BREATH : TROUBLE);
     }
     return null;

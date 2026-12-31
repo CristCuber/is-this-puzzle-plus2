@@ -96,6 +96,7 @@ test('NFR-004: the second search starts when the first has loaded: offline, WebK
   const bad = [fake(), fake()], b = findFirst(picture(), [{}, {}], { make: () => bad.find((w) => !w.sent.length) }); bad[0].onerror({ preventDefault() {} }); await tick(); assert.equal(bad[1].sent.length, 1); // the first did not load
   bad[1].onmessage({ data: { sure: true } }); assert.deepEqual(await b.done, { sure: true });
   const soft = [fake(), fake()], d = findFirst(picture(), [{}, {}], { make: () => soft.find((w) => !w.sent.length), good: (f) => f.good }); soft[0].onmessage(LOADED); await tick(); soft[0].onmessage({ data: { good: true } }); await tick(); soft[1].onmessage(LOADED); soft[1].onmessage({ data: { good: false } }); assert.deepEqual(await d.done, { good: true }, 'nobody is sure: the one that will do, not just the last');
+  const far = [fake(), fake()], e = findFirst(picture(), [{}, {}], { make: () => far.find((w) => !w.sent.length) }); far[0].onmessage(LOADED); await tick(); far[0].onmessage({ data: { cost: 0.25 } }); await tick(); far[1].onmessage(LOADED); far[1].onmessage({ data: { cost: 0.6 } }); assert.deepEqual(await e.done, { cost: 0.25 }, 'nor does any do: the one whose lines are closest');
   const gone = [fake(), fake()], c = findFirst(picture(), [{}, {}], { make: () => gone.find((w) => !w.sent.length) }); c.stop(); gone[0].onmessage?.(LOADED); await tick(); assert.equal(gone[1].sent.length, 0); // stopped before it started
 });
 test('FR-004: two searches: the first sure answer counts, and the other search ends', async () => {

@@ -13,7 +13,7 @@ export const GUIDE = {
   th: {
     steps: { title: 'วัด 5 ขั้น', pages: [
       ['เลือก puzzle', 'แอปจำชนิดที่วัดล่าสุดไว้ กด [shoot.change] ถ้าเป็นชนิดอื่น'],
-      ['ให้ลูกพอดีวง', 'มองเฉียงให้เห็นชั้นที่เบี้ยว โดยไม่แตะลูก เมื่อเส้นเกาะลูกแล้ว ถือนิ่งจนวงเต็ม แอปจะค้างภาพเอง ถ้าแอปหาไม่เจอ กด [live.self]'],
+      ['ให้ลูกพอดีวง', 'มองเฉียงให้เห็นชั้นที่เบี้ยว โดยไม่แตะลูก เมื่อเส้นเกาะลูกแล้ว ถือนิ่งจนวงเต็ม แอปจะค้างภาพเอง ระหว่างหาให้ทำตามข้อความบนภาพ ถ้าแอปหาไม่เจอ กด [live.self]'],
       ['ตรวจจุดที่แอปวางให้', 'ทุกจุดต้องอยู่บนมุมจริงของลูก ลากจุดที่ไม่ตรงได้ และดูว่าชั้นที่แอปบอกว่า [layer.turned] เหมือนกับลูกจริง'],
       ['ตรวจสี', 'วง A กับ B บนลูกต้องอยู่บนสีเดียวกัน และตรงกับชื่อสีด้านล่าง ถ้าไม่ใช่ กด [check.wrong] ถ้าถูกแล้ว กด [colour.right]'],
       ['ดูผล', 'เข็มชี้มุมที่วัดได้ ฟ้าอ่อนคือไม่เกินเกณฑ์ ส้มคือเกินเกณฑ์'],
@@ -46,7 +46,7 @@ export const GUIDE = {
       ['ปุ่มล่างจางลงแวบหนึ่ง', 'เป็นเรื่องปกติ แอปพักปุ่มสั้น ๆ หลังเปลี่ยนหน้า กันการแตะซ้ำ'],
     ] },
     trouble: { title: 'ปัญหาที่พบบ่อย', answers: [
-      ['ขึ้นว่ายังหาไม่เจอ', 'ถ้าทุกชั้นตรง แอปจะไม่จับ ถ้ามีชั้นที่เบี้ยว ให้ลูกพอดีวง มองเฉียงจากอีกมุมในที่แสงพอ หรือกด [live.self]'],
+      ['ขึ้นว่า ยังไม่ชัด ลองขยับมุม', 'ถ้าทุกชั้นตรง แอปจะไม่จับ ถ้ามีชั้นที่เบี้ยว ให้ลูกพอดีวง มองเฉียงจากอีกมุมในที่แสงพอ หรือกด [live.self]'],
       ['กล้องไม่เปิด', 'อนุญาตให้เว็บนี้ใช้กล้องในการตั้งค่าเบราว์เซอร์ และปิดแอปอื่นที่ใช้กล้อง หรือกด [shoot.choose]'],
       ['ขึ้นว่าจุดไม่เข้ากับรูปทรงของลูก', 'ตรวจจุดสีแดงก่อน ถ้าไม่มี ให้ซูมดูทุกจุด และดูว่าเลือกชั้นที่เบี้ยวถูกไหม'],
       ['จุดไปอยู่ผิดมุม', 'กด [mark.layer] หรือ [mark.turn] ให้เส้นร่างใกล้ลูกก่อน แล้ววางใหม่'],
@@ -59,7 +59,7 @@ export const GUIDE = {
   en: {
     steps: { title: 'Measure in 5 steps', pages: [
       ['Choose the puzzle', 'The app remembers the last one you measured. Tap [shoot.change] for another type.'],
-      ['Fill the circle', 'Look from a slant at the layer that is off, without touching the puzzle. When lines appear on it, hold still until the ring is full. The app takes the picture itself. If it finds nothing, tap [live.self].'],
+      ['Fill the circle', 'Look from a slant at the layer that is off, without touching the puzzle. When lines appear on it, hold still until the ring is full. The app takes the picture itself. Until then, do what the words on the picture say. If it finds nothing, tap [live.self].'],
       ['Check the points', 'Every point must be on a real corner. Drag any that are off, and check that the app says [layer.turned] for the right layer.'],
       ['Check the colours', 'Circles A and B on the puzzle must be on one colour, the one named below. If not, tap [check.wrong]. If all is right, tap [colour.right].'],
       ['See the result', 'The needle shows the measured angle. Light blue is within the limit, orange is over it.'],
@@ -92,7 +92,7 @@ export const GUIDE = {
       ['The lower buttons fade for a moment', 'This is normal. They rest briefly after each screen change, so that a double tap does nothing.'],
     ] },
     trouble: { title: 'Common problems', answers: [
-      ['It says “Not found yet”', 'A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap [live.self].'],
+      ['It says “Not clear, try another view”', 'A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap [live.self].'],
       ['The camera does not open', 'Allow the camera for this site in your browser settings and close other apps that use it, or tap [shoot.choose].'],
       ['The points do not fit the shape of the puzzle', 'Check the red point first. If none is red, zoom in on them all, and check that you chose the right layer.'],
       ['Points are on the wrong corners', 'Tap [mark.layer] or [mark.turn], bring the outline close to the puzzle, then place them again.'],

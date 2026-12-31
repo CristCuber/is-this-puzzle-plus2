@@ -19,14 +19,14 @@ export function findInBackground(picture, task, { patience = PATIENCE, make = wo
   return { done, stop, loaded };
 }
 
-/** The same for several tasks side by side: the first sure answer; when none is, one that good(answer) says will do, or else the last. Each starts when the one before has loaded: offline, WebKit cannot load two at the same moment. */
+/** The same for several tasks side by side: the first sure answer; when none is, one that good(answer) says will do, or else the one whose lines are closest. Each starts when the one before has loaded: offline, WebKit cannot load two at the same moment. */
 export function findFirst(picture, tasks, { good = () => false, ...options } = {}) {
-  const jobs = []; let tell, kept = null, left = tasks.length, over = false;
+  const jobs = []; let tell, kept = null, closest = null, left = tasks.length, over = false;
   const done = new Promise((resolve) => { tell = resolve; }), stop = () => { over = true; jobs.forEach((j) => j.stop()); };
   const start = (i) => {
     if (over || i === tasks.length) return;
     const job = findInBackground({ ...picture, data: picture.data.slice() }, tasks[i], options); jobs.push(job);
-    job.done.then((found) => { left--; if (!kept && found && good(found)) kept = found; if (!over && (found?.sure || !left)) { stop(); tell(found?.sure ? found : kept ?? found); } });
+    job.done.then((found) => { left--; if (!kept && found && good(found)) kept = found; if (found && !(closest?.cost <= found.cost)) closest = found; if (!over && (found?.sure || !left)) { stop(); tell(found?.sure ? found : kept ?? closest); } });
     job.loaded.then(() => start(i + 1));
   };
   start(0);

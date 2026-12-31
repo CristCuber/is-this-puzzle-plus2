@@ -79,9 +79,10 @@ const gapName = (g) => (M.slides(state.marks) ? t('side.slash') : t('layer.gap',
 const catches = () => !state.noCamera && canCatch(guide());
 /** Whether a person chose the side that is off on the camera, or there is only one. */
 const sideKnown = () => !catches() || M.sides(guide()).length === 1;
-const LIVE = { look: ['live.look', 'live.fill'], got: ['live.got', 'live.hold'], none: ['live.none', 'live.help'] };
+const LIVE = { look: ['live.look', 'live.fill'], got: ['live.got', 'live.hold'], near: ['live.near', 'live.which'], none: ['live.none', 'live.help'] };
+const liveMode = () => state.live?.mode ?? 'look';
 const liveText = () => (state.live ? t(LIVE[state.live.mode][0]) : t('shoot.opening'));
-const liveNote = () => { const mode = state.live?.mode ?? 'look'; return mode !== 'look' ? t(LIVE[mode][1]) : guide().puzzle === 'skewb' ? t('shoot.circle') : state.plan ? wantedNote() : t(LIVE.look[1]); };
+const liveNote = () => { const mode = liveMode(); return mode !== 'look' ? t(LIVE[mode][1]) : guide().puzzle === 'skewb' ? t('shoot.circle') : state.plan ? wantedNote() : t(LIVE.look[1]); };
 const wantedNote = () => t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') });
 const againText = () => t(state.photo?.caught ? 'live.again' : 'layer.again');
 const shootNote = (m) => (M.slides(m) ? t('shoot.halves') : M.spins(m) ? t('shoot.circle') : state.plan ? wantedNote() : t('shoot.hint'));
@@ -124,7 +125,7 @@ const SCREENS = {
     <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
     <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg>
       ${last.kept ? `<button class="back" data-do="back" aria-label="${t('add.back')}">${arrow('M8 4L3 9L8 14M3 9H13a5 5 0 0 1 0 10H9')}<span>${t('add.back')}</span></button>` : ''}
-      ${catches() ? `<div class="sides"><p class="seen" role="status">${liveText()}</p></div>` : M.sides(guide()).length > 1 ? sideButtons(sideText(guide())) : ''}</div>
+      ${catches() ? `<div class="sides"><p class="seen" data-mode="${liveMode()}" role="status">${liveText()}</p></div>` : M.sides(guide()).length > 1 ? sideButtons(sideText(guide())) : ''}</div>
     <div class="panel"><div class="row tell"><p class="note">${catches() ? liveNote() : shootNote(guide())}</p><button class="link" data-do="topics">${t('guide.title')}</button></div>${state.plan ? `<p>${t('add.how')}</p>` : ''}<p class="warn" role="status" ${state.message ? '' : 'hidden'}>${state.message ? t(state.message) : ''}</p>
       <div class="actions"><button class="side" data-do="choose">${t('shoot.choose')}</button><button class="${catches() ? 'side self' : 'main'}" data-do="take">${t(catches() ? 'live.self' : 'shoot.take')}</button></div></div></section>`,
 
@@ -185,15 +186,14 @@ const SCREENS = {
     const wide = row && Math.round(row.angle) > 99 ? 'wide' : '';
     const head = `<div class="head ${wide}">${row ? `<p class="angle">${Math.round(row.angle)}°<small>± ${Math.ceil(row.band - 0.05)}°</small></p>` : ''}<h1 tabindex="-1">${t(`result.${s.kind}`)}</h1></div>`;
     const rules = `<p>${t('result.rules', { rules: s.rules.join(', '), date: dateText(state.lang, RULES.date).replaceAll(' ', '\u00a0') })}</p>`, note = `<p class="aid">${t('result.note')}</p>`;
-    const actions = `<div class="actions"><button class="side" data-do="points">${t('result.points')}</button>${open ? `<button class="main" data-do="more">${t('result.more')}</button>` : `<button class="main" data-do="fresh">${t('result.new')}</button>`}</div>`;
-    const fresh = `<div class="last">${note}<button class="link" data-do="fresh">${t('result.new')}</button></div>`;
+    const actions = `${open ? `<div class="actions"><button class="main" data-do="more">${t('result.more')}</button></div>` : ''}<div class="actions"><button class="side" data-do="points">${t('result.points')}</button><button class="${open ? 'side next' : 'main'}" data-do="fresh">${t('result.new')}</button></div>`; // in the same place whatever the result is
     const may = `<p><strong>${t('result.may', { list: outcomesText(state.lang, s.possible) })}</strong></p>`;
     const word = (list) => (list.length === 1 && list[0] === 'ok' ? t('result.none') : outcomesText(state.lang, list));
     return `<section class="screen result ${s.kind} ${split ? `from-${s.possible[0]}` : ''}">${langButton()}${stage()}
       <div class="sheet">${head}<ul class="rows">${rows.join('')}</ul>
-        ${split ? `<p>${t('result.cross')}</p>${rules}<p class="maybe">${word(s.possible.slice(0, 1))}</p></div><div class="sheet other ${s.possible.length > 2 ? 'long' : ''}"><p class="maybe">${word(s.possible.slice(1))}</p>${fresh}${actions}`
-    : other ? `${may}<p>${t(`other.${otherMeans(s)}`, { limit: s.rows[0].limit })}</p>${rules}${open ? fresh : note}${actions}`
-    : s.kind === 'unseen' ? `<p>${t('result.missing')}</p>${may}${rules}${fresh}${actions}`
+        ${split ? `<p>${t('result.cross')}</p>${rules}<p class="maybe">${word(s.possible.slice(0, 1))}</p></div><div class="sheet other ${s.possible.length > 2 ? 'long' : ''}"><p class="maybe">${word(s.possible.slice(1))}</p>${note}${actions}`
+    : other ? `${may}<p>${t(`other.${otherMeans(s)}`, { limit: s.rows[0].limit })}</p>${rules}${note}${actions}`
+    : s.kind === 'unseen' ? `<p>${t('result.missing')}</p>${may}${rules}${note}${actions}`
       : `${rules}${note}${actions}`}</div></section>`;
   },
 
@@ -465,8 +465,15 @@ function drawLive() {
     const px = Math.max(w / video.videoWidth, h / video.videoHeight) * Math.max(video.videoWidth, video.videoHeight), all = 2 * Math.PI * c.r, part = `transform="rotate(-90 ${c.x} ${c.y})" stroke-linecap="round" stroke-dasharray="${all * held} ${all}"`;
     const m = M.setOption(M.newMarks(state.puzzle), found.option), seen = { ...m, gaps: m.gaps.map((_, i) => (found.gaps.includes(i) ? 'turned' : 'aligned')), pose: found.pose };
     svg.innerHTML = ring(c, 7, `${C.ink}88`) + ring(c, 4, '#ffffff88') + (held ? ring(c, 11, C.ink, part) + ring(c, 7, C.third, part) : '') + sketch(M.drawing(seen), (q) => [w / 2 + q.u * px, h / 2 + q.v * px], { id: 'g', tint: 0.32 });
-  } else svg.innerHTML = ring(c, 7, `${C.ink}88`) + ring(c, 4, '#fff');
+    svg.dataset.at = '';
+  } else {
+    const at = `${state.live ? 'busy' : 'still'} ${c.x} ${c.y} ${c.r}`, all = 2 * Math.PI * c.r, part = `stroke-linecap="round" stroke-dasharray="${all * 0.22} ${all}"`;
+    // While it searches a part goes round, in white: yellow is for holding still. Drawn once, so that it does not jump back when the words change.
+    if (svg.dataset.at !== at) svg.innerHTML = state.live ? `${ring(c, 7, `${C.ink}88`)}${ring(c, 4, '#ffffff88')}<g class="searching" style="transform-origin:${c.x}px ${c.y}px">${ring(c, 10, C.ink, part)}${ring(c, 6, '#fff', part)}</g>` : ring(c, 7, `${C.ink}88`) + ring(c, 4, '#fff');
+    svg.dataset.at = at;
+  }
   const says = $('.seen'), take = $('[data-do=take]');
+  says.dataset.mode = mode;
   if (says.textContent !== liveText()) { says.textContent = liveText(); $('.note').textContent = liveNote(); }
   take.className = mode === 'none' ? 'main self' : 'side self';
 }
@@ -698,7 +705,7 @@ const DO = {
   /** Nothing is changed after all: the photo goes back into the result as it was. */
   keep() { state.shots.splice(state.slot, 0, state.undo); state.slot = null; state.undo = null; show('result'); },
 };
-app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(rest.on && b.closest('.actions, .last, .row'))) DO[b.dataset.do](b.dataset); });
+app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled && !(rest.on && b.closest('.actions, .row'))) DO[b.dataset.do](b.dataset); });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('cancel', () => { state.choosing = false; });
 for (const id of ['file-choose', 'file-camera']) document.getElementById(id).addEventListener('change', async (e) => { state.choosing = false; const [file] = e.target.files; e.target.value = ''; if (file) await usePhoto(file, { aimed: id === 'file-camera' && sideKnown() }); });
 addEventListener('beforeunload', (e) => { if (state.shots.length) e.preventDefault(); }); // a result is only in memory
