@@ -42,12 +42,13 @@ export const otherMeans = (summary) => (summary.possible[0] === 'plus2' ? 'dnf' 
 /** Whether one more photo can show something that is still missing. */
 export const canAdd = (summary) => summary.rows.some((r) => r.state === 'unseen' || r.state === 'near');
 
-/** What a photo to add has to show: the pairs not seen yet, or else those too near the limit. */
+/** What a photo to add has to show: the pairs not seen yet, or else those too near the limit. told: what is known already, to recognise the layers by. */
 export function nextPhoto(summary, first) {
   const unseen = summary.rows.filter((r) => r.state === 'unseen').map((r) => r.k), wanted = unseen.length ? unseen : summary.rows.filter((r) => r.state === 'near').map((r) => r.k);
   const last = summary.rows.length - 1, middle = wanted.reduce((a, b) => a + b, 0) / wanted.length;
   const known = summary.rows.filter((r) => r.band !== null && !wanted.includes(r.k)).map((r) => r.k).sort((a, b) => a - b);
-  return { kind: axisKind(first), flip: unseen.length > 0 && middle > last / 2, wanted: wanted.sort((a, b) => a - b), known };
+  const told = summary.rows.filter((r) => r.state !== 'unseen').map((r) => ({ k: r.k, angle: r.angle, error: r.band ?? 0 })).sort((a, b) => a.k - b.k);
+  return { kind: axisKind(first), flip: unseen.length > 0 && middle > last / 2, wanted: wanted.sort((a, b) => a - b), known, told };
 }
 
 /** Names from layer 1 on, or null where only numbers are true. */

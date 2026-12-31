@@ -87,9 +87,9 @@ function farToNear(axis, gaps, pose, count) {
   return Array.from({ length: count }, (_, i) => i).sort((a, b) => away(b) - away(a));
 }
 
-/** Faces turned to the camera, back to front: [{ block, face (null = cut), points: [{ id, u, v }] }]. */
-export function outlines(puzzle, axisId, gaps, pose) {
-  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps), { faces } = PUZZLES[puzzle], eye = eyeOf(pose), out = [];
+/** Faces turned to the camera, back to front: [{ block, face (null = cut), points: [{ id, u, v }] }]. hollow: see blocks. */
+export function outlines(puzzle, axisId, gaps, pose, hollow = false) {
+  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps, hollow), { faces } = PUZZLES[puzzle], eye = eyeOf(pose), out = [];
   for (const b of farToNear(axis, gaps, pose, parts.length)) {
     const { points, layers } = parts[b], turn = pose.turns[b];
     const planes = faces.map((f, i) => ({ n: f.n, face: i, on: points.filter((q) => q.faces.includes(i)) }));
@@ -106,10 +106,10 @@ export function outlines(puzzle, axisId, gaps, pose) {
 }
 
 /** The same faces with the lines between the pieces on them: seams, [[{ u, v }, { u, v }]]. */
-export function withSeams(puzzle, axisId, gaps, pose) {
-  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps), split = new Set(gaps);
+export function withSeams(puzzle, axisId, gaps, pose, hollow = false) {
+  const axis = axisOf(puzzle, axisId), parts = blocks(puzzle, axisId, gaps, hollow), split = new Set(gaps);
   const cutsOf = PUZZLES[puzzle].axes.flatMap((a) => a.cuts.flatMap((c, i) => (a.id === axisId && split.has(i) ? [] : [[a.dir, c]])));
-  return outlines(puzzle, axisId, gaps, pose).map((f) => {
+  return outlines(puzzle, axisId, gaps, pose, hollow).map((f) => {
     if (f.face === null) return { ...f, seams: [] };
     const at = f.points.map((q) => parts[f.block].points.find((p) => p.id === q.id).at);
     const seams = cutsOf.flatMap(([dir, c]) => {

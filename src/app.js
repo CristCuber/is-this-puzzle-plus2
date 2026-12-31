@@ -81,9 +81,10 @@ const catches = () => !state.noCamera && canCatch(guide());
 const sideKnown = () => !catches() || M.sides(guide()).length === 1;
 const LIVE = { look: ['live.look', 'live.fill'], got: ['live.got', 'live.hold'], none: ['live.none', 'live.help'] };
 const liveText = () => (state.live ? t(LIVE[state.live.mode][0]) : t('shoot.opening'));
-const liveNote = () => t(LIVE[state.live?.mode ?? 'look'][1]);
+const liveNote = () => { const mode = state.live?.mode ?? 'look'; return mode !== 'look' ? t(LIVE[mode][1]) : guide().puzzle === 'skewb' ? t('shoot.circle') : state.plan ? wantedNote() : t(LIVE.look[1]); };
+const wantedNote = () => t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') });
 const againText = () => t(state.photo?.caught ? 'live.again' : 'layer.again');
-const shootNote = (m) => (M.slides(m) ? t('shoot.halves') : M.spins(m) ? t('shoot.circle') : state.plan ? t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') }) : t('shoot.hint'));
+const shootNote = (m) => (M.slides(m) ? t('shoot.halves') : M.spins(m) ? t('shoot.circle') : state.plan ? wantedNote() : t('shoot.hint'));
 
 /** The puzzle with the app's points on it is checked in one go, colours too, when the app can name them. */
 const allAtOnce = () => !!state.marks.auto && !!state.pairs?.agreed;
@@ -258,13 +259,15 @@ function stopWatch() { state.watch?.stop(); state.watch = null; state.live = nul
 function startWatch(video) {
   stopWatch();
   if (!catches()) return;
-  const { puzzle, option, pose } = guide(), ready = () => !state.choosing && video.videoWidth > 0 && video.readyState > 1;
+  const { puzzle, option, pose, plan } = guide(), ready = () => !state.choosing && video.videoWidth > 0 && video.readyState > 1;
   const aimed = () => { const { width: w, height: h } = $('.live').getBoundingClientRect(), whole = { w: video.videoWidth, h: video.videoHeight }; return { at: fromGuide({ w, h }, whole, EDGE, FOOT), circle: fromAim(circleIn(w, h - FOOT, EDGE), { w, h }, whole) }; };
   const mine = watch({
     puzzle,
     picture: () => (ready() ? smaller(video, video.videoWidth, video.videoHeight, LOOK.aimed) : null),
     still: () => { if (!ready()) return null; const photo = frameOf(video); return { photo, picture: smaller(photo, photo.width, photo.height, LOOK.aimed) }; },
-    search: (picture, n) => findFirst(picture, tasksFor({ puzzle, option, pose }, n, aimed()), { good: (found) => sureEnough(found, puzzle) }),
+    letGo: (photo) => { photo.width = 0; photo.height = 0; }, // a canvas of a full photo is large, and a phone is slow to clear it away
+    fits: (found) => { const m = M.placed(guide(), found, () => [128, 128, 128]); return !!m && (puzzle !== 'skewb' || M.comparable(m)) && (!plan || M.numbered(m).why !== 'other'); }, // enough corners in view, one colour on both parts of a Skewb, and on an added photo layers that can be those of the first; the colours do not matter for that
+    search: (picture, n) => findFirst(picture, tasksFor({ puzzle, option, pose, plan }, n, aimed()), { good: (found) => sureEnough(found, puzzle) }),
     follower: () => { const line = followInBackground(); return { stop: line.stop, step: (picture, how) => line.step(picture, { puzzle, ...how }) }; },
     changed: (live) => { state.live = live; drawLive(); },
     async caught({ photo, state: caught }) {
@@ -290,9 +293,15 @@ async function usePhoto(blob, { aimed = false, place = null, guided = null, caug
   state.photo = { url, w, h, long, small: g.getImageData(0, 0, c.width, c.height), caught: !!caught };
   state.marks = M.spins(guide()) ? M.setTurn(guide(), { place }) : M.clear(guide()); state.view = null; state.at = null;
   const marks = caught && M.placed(state.marks, { ...caught, sure: true }, sample);
-  if (marks) { state.marks = marks; show('mark'); return; }
+  if (checkPlaced(marks)) return;
   const next = M.spins(state.marks) ? 'turn' : aimed && M.oneGap(state.marks) ? 'mark' : 'layer'; // taken with the outline in view: the side is known
   if (canFind(state.marks)) await lookForCorners(img, next, guided, place); else show(next);
+}
+/** Shows the points the app placed. On an added photo the layers get the numbers of the first; where that is not clear a person says so first. False: they are no use. */
+function checkPlaced(marks) {
+  const n = marks && (marks.plan ? M.numbered(marks) : { marks });
+  if (!n || n.why === 'other') return false;
+  state.marks = n.marks ?? marks; state.view = null; show(n.marks ? 'mark' : 'layer'); return true;
 }
 /** The photo for the search, `size` pixels on its long side. */
 function pictureOf(img, size) {
@@ -323,12 +332,12 @@ function lookForOther() {
 }
 /** The app places the points first, and a person checks them. Not sure or no answer: on by hand, on the screen `next`. */
 async function lookForCorners(img, next, guided, place) {
-  const { puzzle, option, pose } = state.marks, task = { puzzle, option, place: place ?? undefined, start: guided ? aimedPose(pose, guided) : pose, aimed: !!guided };
-  const search = { next, ...findFirst(pictureOf(img, guided ? LOOK.aimed : LOOK.any), waysToLook(puzzle, option).map((way) => ({ ...task, ...way }))) };
+  const { puzzle, option, pose, plan } = state.marks, task = { puzzle, option, place: place ?? undefined, start: guided ? aimedPose(guide().pose, guided) : pose, aimed: !!guided };
+  const search = { next, ...findFirst(pictureOf(img, guided ? LOOK.aimed : LOOK.any), waysToLook(puzzle, option, { known: !!plan }).map((way) => ({ ...task, ...way }))) };
   state.search = search; show('find');
   const found = await search.done, marks = found?.sure ? M.placed(state.marks, found, sample) : null;
   if (state.search !== search) return; // a person went on meanwhile
-  if (marks) { state.marks = marks; state.view = null; show('mark'); } else { state.message = `none.${next}`; show(next, { keep: true }); }
+  if (!checkPlaced(marks)) { state.message = `none.${next}`; show(next, { keep: true }); }
 }
 /** The photo lives in memory only, and is let go as soon as it is not needed. */
 function dropPhoto() {

@@ -29,15 +29,15 @@ export const GUIDE = {
       'วางส่วนละประมาณ 4 จุด ปุ่มล่างบอกว่าเหลือกี่จุด เลือกมุมที่อยู่ห่างกัน กางสองนิ้วเพื่อซูมให้วางตรง',
       'กด [mark.next] หรือ [mark.measure]',
     ] },
-    turn: { title: 'Skewb และ Square-1', intro: 'กล้องไม่จับ Skewb ให้เอง ให้ลูกพอดีวงแล้วกด [shoot.take] ส่วน Square-1 ที่บิดทั้งสองแนว ให้กด [live.self] ถ้าต้องวางจุดเอง ให้หมุนเส้นร่างก่อน', parts: [
+    turn: { title: 'Skewb และ Square-1', intro: 'กล้องจับให้ทั้งสองแบบ ยกเว้น Square-1 ที่บิดทั้งสองแนว ให้กด [live.self] ถ้าต้องวางจุดเอง ให้หมุนเส้นร่างก่อน', parts: [
       ['Skewb', ['ถ่ายให้เห็นสีเดียวกันบนทั้งสองส่วน', 'ปัดซ้ายหรือขวาเพื่อหมุนเส้นร่างให้ใกล้ลูก', 'ถ้าไม่มีมุมไหนตรง สลับ [turn.left] กับ [turn.right]', 'กด [layer.next]']],
       ['Square-1 แนว /', ['ที่หน้า [layer.title] กดลูกศรจนขึ้นว่า [side.slash] แล้วกด [layer.next]', 'ปัดเพื่อหมุน แล้วเลื่อนแถบให้บิดเท่าลูก', 'ถ้ารอยตัดอยู่คนละฝั่ง กด [turn.over]', 'กด [layer.next]']],
     ] },
     hidden: { title: 'มองไม่เห็นบางชั้น', list: [
       'ในหน้าเลือกชั้น เลือก [layer.hidden] ให้คู่ที่เห็นไม่ชัด แล้ววัดคู่ที่เห็นก่อน',
       'ถ้าผลขึ้นว่า [result.unseen] กด [result.more]',
-      'เดินไปถ่ายอีกมุมโดยไม่แตะลูก แอปจะบอกว่าต้องเห็นคู่ไหน',
-      'เลขชั้นต้องตรงกับภาพแรก ถ้ากลับกัน กด [layer.swap]',
+      'เดินไปอีกมุมโดยไม่แตะลูก แอปจะบอกว่าต้องเห็นคู่ไหน แล้วจับภาพให้เอง',
+      'แอปนับเลขชั้นตามภาพแรก ถ้าไม่แน่ใจจะให้คุณเทียบเลข ถ้ากลับกัน กด [layer.swap]',
     ], outro: 'แอปรวมทุกภาพเป็นผลเดียว' },
     slip: { title: 'กดพลาด', answers: [
       ['กด [result.new] โดยไม่ตั้งใจ', 'กด [add.back] ที่มุมขวาบนของภาพกล้อง ก่อนถ่ายหรือเลือกภาพใหม่ จอเตี้ยจะเห็นเป็นลูกศรย้อนกลับ'],
@@ -75,15 +75,15 @@ export const GUIDE = {
       'Place about 4 on each part, on corners far apart. The lower button counts how many are left. Pinch to zoom and place them exactly.',
       'Tap [mark.next] or [mark.measure].',
     ] },
-    turn: { title: 'Skewb and Square-1', intro: 'The camera does not catch a Skewb by itself: fill the circle and tap [shoot.take]. For a Square-1 that is off both ways, tap [live.self]. If you place the points yourself, turn the outline first.', parts: [
+    turn: { title: 'Skewb and Square-1', intro: 'The camera catches both by itself, but for a Square-1 that is off both ways, tap [live.self]. If you place the points yourself, turn the outline first.', parts: [
       ['Skewb', ['Take a photo with one colour seen on both parts.', 'Swipe left or right until the outline is close to the puzzle.', 'If no angle fits, switch between [turn.left] and [turn.right].', 'Tap [layer.next].']],
       ['Square-1, slash\u00a0/', ['On the screen [layer.title], tap the arrows until it says [side.slash], then [layer.next].', 'Swipe to turn, then move the slider until it is twisted like the puzzle.', 'If the slash is on the wrong side, tap [turn.over].', 'Tap [layer.next].']],
     ] },
     hidden: { title: 'Some layers are hidden', list: [
       'When choosing the layer, tap [layer.hidden] for the pair that is not clear. Measure the pair you can see first.',
       'If the result says [result.unseen], tap [result.more].',
-      'Walk around and take another photo without touching the puzzle. The app says which pair to show.',
-      'The layer numbers must match the first photo. If they are the other way round, tap [layer.swap].',
+      'Walk around without touching the puzzle. The app says which pair to show, and catches the puzzle again.',
+      'The app numbers the layers like the first photo. If it is not sure it asks you to compare; if they are the other way round, tap [layer.swap].',
     ], outro: 'The app combines all photos into one result.' },
     slip: { title: 'Undo a slip', answers: [
       ['Tapped [result.new] by mistake', 'Tap [add.back] at the top right of the camera picture, before you take or choose a new photo. Short screens show a return arrow.'],

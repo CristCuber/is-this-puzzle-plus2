@@ -1,9 +1,9 @@
 // Finds the corners by itself: moves, turns and twists the outline until its lines lie on the edges in the photo.
 // Which layers are off is not known, so every gap is tried, and then pairs of them. It says when it is not sure.
 import { edgeMap, misplaced, strokes, unexplained } from './edges.js';
-import { axisOptions, handlesOf, slashStand, startPose, turnedPose, withSeams } from './pose.js';
+import { axisOptions, handlesOf, slashStand, spot, startPose, turnedPose, withSeams } from './pose.js';
 import { pull } from './pull.js';
-import { PUZZLES, axisOf } from './puzzles.js';
+import { PUZZLES, axisOf, blocks } from './puzzles.js';
 import { secondOn } from './second.js';
 import { add, cross, dot, len, rotate, scale } from './vec.js';
 
@@ -14,19 +14,19 @@ const HIDDEN = 0.15; // for a reading with a part that shows fewer than 3 corner
 const TWO = 0.012; // two layers off has to fit this much better than one
 const BOTH = 0.25; // sure with a second side off elsewhere: all lines together this close, on a scale of its own
 const STILL = 7; // degrees: less than this next to another gap is no second layer
-const UNRELIABLE = ['skewb']; // never sure
 const CUBES = ['222', '333', '444', '555', '666', '777'];
 const SLASH = axisOptions('sq1').findIndex((o) => axisOf('sq1', o.axis).kind === 'slash');
 /**
  * How to look, all at the same time. On a cube the chosen side alone is surer when it is the right one; every side finds the others.
- * A Square-1 off along its slash has another shape, so that is a search of its own, and the only one when a person chose the slash.
+ * A Square-1 off along its slash has another shape, so that is a search of its own, and the only one when a person chose the slash. known: an earlier photo showed whether it is the slash.
+ * Some brands of Skewb have hollow edges and some straight ones.
  */
-export const waysToLook = (puzzle, option = 0) => (puzzle === 'sq1' ? [...(option === SLASH ? [] : [{ all: true }]), { all: true, option: SLASH }] : CUBES.includes(puzzle) ? [{ all: false }, { all: true }] : [{ all: true }]);
+export const waysToLook = (puzzle, option = 0, { known = false } = {}) => (puzzle === 'sq1' ? [...(option === SLASH ? [] : [{ all: true }]), ...(known && option !== SLASH ? [] : [{ all: true, option: SLASH }])] : CUBES.includes(puzzle) ? [{ all: false }, { all: true }] : puzzle === 'skewb' ? [{ all: true, hollow: true }, { all: true }] : [{ all: true }]);
 const LENS = 0.75; // how far a lens may be from the usual one, as a logarithm: a live picture is often a part of the whole
 const D = Math.PI / 180;
 
-/** Whether the app may look for the corners. An added photo has to be numbered like the first, so there a person chooses. */
-export const canFind = (m) => !m.plan && !UNRELIABLE.includes(m.puzzle);
+/** Whether the app may look for the corners: on every puzzle it knows. */
+export const canFind = (m) => m.puzzle in PUZZLES;
 
 const TURNS = 7; // where the angles start in p
 /** p: turn of the view (3), place (2), size, lens, then an angle for every gap that is off. */
@@ -60,8 +60,8 @@ function improve(fit, x0, steps, rounds) {
 }
 const stepsFor = (pose) => { const size = sizeOf(pose); return [[0.08, 0.12], [0.03, 0.04], [0.01, 0.01]].map(([a, b]) => [a, a, a, size * b, size * b, a, a]); };
 
-function tools({ coarse, fine }, puzzle, axis, free) {
-  const lines = (x, p) => withSeams(puzzle, axis, x.gaps, moved(x.from, p));
+function tools({ coarse, fine }, puzzle, axis, free, hollow = false) {
+  const lines = (x, p) => withSeams(puzzle, axis, x.gaps, moved(x.from, p), hollow);
   // `free` degrees of turning cost nothing; more than that is far from how the photo was aimed
   const fit = (map, reach, every) => (x, p) => misplaced(map, strokes(lines(x, p), every * (x.big ?? 1)), reach * (x.big ?? 1)) + Math.max(0, len(p.slice(0, 3)) / D - free) * 0.01 + Math.max(0, Math.abs(p[6]) - LENS) * 0.5;
   /** Both ways round, and with enough corners in view on every part. */
@@ -152,6 +152,10 @@ const looks = (x) => { const s = x.axis.cuts[x.gaps[0]] < 0 ? -1 : 1; return [x.
 const sameLayer = (a, b) => a.gaps.length === b.gaps.length && dot(looks(a), looks(b)) > SAME && Math.abs(Math.abs(a.axis.cuts[a.gaps[0]]) - Math.abs(b.axis.cuts[b.gaps[0]])) < 0.01;
 const different = (list) => list.filter((x, i) => !list.slice(0, i).some((y) => sameLayer(x, y)));
 
+/** The layers of a Square-1 only go one way, so when it lies on its side none of its options stands like that. */
+const onItsSide = (o) => { const { dir } = o.ax, up = [dir[1], dir[2], dir[0]]; return { ...o, lies: true, up, eye: add(scale(up, Math.sin(ABOVE)), scale(dir, Math.cos(ABOVE))), upright: 0 }; };
+const ABOVE = 40 * D; // how high the camera is, as for the outline
+
 function lookAllRound(maps, puzzle, option, start, aimed) {
   const options = axisOptions(puzzle).map((o, i) => ({ ...o, option: i, ax: axisOf(puzzle, o.axis) })).filter((o) => o.ax.kind !== 'slash'), area = aimed ? AIMED : LOOSE, steps = stepsFor(start), byOption = {};
   const toolsOf = (o) => (byOption[o.option] ??= tools(maps, puzzle, o.axis, 40));
@@ -161,15 +165,16 @@ function lookAllRound(maps, puzzle, option, start, aimed) {
 
   // Sides that are not on top all look alike, so one of them is walked around completely.
   const upright = options.filter((o) => o.upright > 0.99), chosen = options.find((o) => o.option === option && o.upright <= 0.99) ?? options.find((o) => o.upright <= 0.99), rows = [];
-  for (const o of chosen ? [...upright, chosen] : upright) {
+  for (const o of [...upright, ...(chosen ? [chosen] : []), ...(puzzle === 'sq1' ? upright.map(onItsSide) : [])]) {
     const { cuts, dir, step } = o.ax, onTop = o.upright > 0.99, own = startPose(puzzle, o, [o.nearGap(cuts.length)]), views = Math.ceil((onTop ? step : 360) / AROUND), usual = usualSize(puzzle, o.option), t = toolsOf(o);
     const twists = Array.from({ length: area.twists }, (_, i) => (-step / 2 + ((i + 0.5) * step) / area.twists) * D);
     for (let g = 0; g < cuts.length; g++) {
       const from = Array.from({ length: views }, (_, i) => { const turn = (v) => rotate(v, o.up, ((i * (onTop ? step : 360)) / views) * D); return { ...own, t: start.t, f: start.f, right: turn(own.right), down: turn(own.down), fwd: turn(own.fwd) }; }).filter((v) => onTop || -dot(v.fwd, dir) * (cuts[g] < 0 ? -1 : 1) >= AWAY);
-      if (from.length) rows.push(...spread(rough(maps, t, g, usual, from, { ...area, twists }), LAYERS, step * D).map((x) => ({ ...x, t, axis: o.ax, option: o.option })));
+      if (from.length) rows.push(...spread(rough(maps, t, g, usual, from, { ...area, twists }), LAYERS, step * D).map((x) => ({ ...x, t, axis: o.ax, option: o.option, lies: !!o.lies })));
     }
   }
-  const good = rows.sort(byFit).slice(0, LAYERS).map((x) => better(x, 'first', 0, 10)).sort(byFit).slice(0, BEST).map((x) => better(pulled(maps.coarse, puzzle, x.t, x.axis, x, FAR_REACH), 'second', 1, 5)).sort(byFit);
+  const most = (list, n) => list.sort(byFit).filter((x) => !x.lies).slice(0, n).concat(list.filter((x) => x.lies).slice(0, Math.round((n * 2) / 3))); // lying, it takes no place from standing
+  const good = most(most(rows, LAYERS).map((x) => better(x, 'first', 0, 10)), BEST).map((x) => better(pulled(maps.coarse, puzzle, x.t, x.axis, x, FAR_REACH), 'second', 1, 5)).sort(byFit);
 
   // Where the puzzle stands is often right before the layer is: every layer is tried there.
   const others = different(good.map(judged)).slice(0, BODIES).flatMap((x) => {
@@ -250,14 +255,49 @@ function findSlash(maps, option, place) {
   return stands(all[0], 360) ? { ...found, sure: false } : found;
 }
 
+// ---- A Skewb: every corner can be the one that is off, but they all look alike, so one is walked around, and then every angle is tried where the best few stand.
+const SKEWB = { layers: 36, best: 16, bodies: 4, angles: 8, tried: 10, last: 5, hops: [-16, -8, 8, 16] }, NEARBY = 0.2; // NEARBY: part of half its size
+const SKEWB_FITS = { hollow: 0.27, straight: 0.18 }, SKEWB_LEAD = 0.1; // real ones are rounder than the outline, so more is let through there: see PROJECT_LOG
+const WORSE = 0.2, HALF = 0.35; // how much the half that fits worse counts besides, and how well it has to fit
+/** Where the 8 corners are: the same however it is told, from either half and any way round. */
+const eight = (x) => blocks('skewb', x.axis.id, [0]).flatMap((b, i) => b.points.filter((q) => q.faces.length === 3).map((q) => spot(x.pose, x.axis.dir, x.pose.turns[i], q.at)));
+const farApart = (a, b) => Math.max(...a.map((p) => Math.min(...b.map((q) => Math.hypot(p.u - q.u, p.v - q.v)))));
+function findSkewb(maps, option, start, aimed, hollow) {
+  const o = axisOptions('skewb')[option], axis = axisOf('skewb', o.axis), { dir, step } = axis, t = tools(maps, 'skewb', o.axis, 40, hollow), steps = stepsFor(start), usual = usualSize('skewb', option), area = aimed ? AIMED : LOOSE;
+  const better = (x, map, by, rounds) => ({ ...x, ...improve(t[map], x, steps[by], rounds) }), closed = (x) => weighed(close(maps, 'skewb', t, axis, x, steps[2], 8));
+  /** Judged with the half that fits worse: the near one can hide most of the other, and then any angle would do. */
+  const weighed = (x) => { const y = t.judge(x), big = bigness(x), drawn = strokes(t.lines(x, x.p), 0.01 * big), part = Math.max(...[0, 1].map((b) => misplaced(maps.fine, drawn.filter((q) => q[4] === b), 0.01 * big))); return { ...y, part, all: y.all + WORSE * part }; };
+  /** Turned to another angle: from the pose of x, with the still half moved by `back` degrees. */
+  const turnedTo = (x, a, back) => { const y = { gaps: [0], axis, usual, from: spun(x.pose, dir, back * D), p: [0, 0, 0, 0, 0, 0, 0, a * D] }; return { ...y, fit: t.second({ ...y, big: bigness(y) }, y.p) }; };
+  const own = startPose('skewb', o, [0]), views = 360 / AROUND, from = Array.from({ length: views }, (_, i) => { const turn = (v) => rotate(v, o.up, i * AROUND * D); return { ...own, t: start.t, f: start.f, right: turn(own.right), down: turn(own.down), fwd: turn(own.fwd) }; }).filter((v) => -dot(v.fwd, dir) >= AWAY);
+  const twists = Array.from({ length: area.twists }, (_, i) => (-step / 2 + ((i + 0.5) * step) / area.twists) * D);
+
+  const good = spread(rough(maps, t, 0, usual, from, { ...area, twists }), SKEWB.layers, step * D).map((x) => better({ ...x, axis }, 'first', 0, 10)).sort(byFit).slice(0, SKEWB.best)
+    .map((x) => better(pulled(maps.coarse, 'skewb', t, axis, x, FAR_REACH), 'second', 1, 5)).sort(byFit).map(t.judge);
+  const one = different(good).slice(0, 5).map(closed).sort(byFit);
+  const tried = [...one, ...good].slice(0, SKEWB.bodies).flatMap((x) => { const now = x.pose.turns[0] / D; return Array.from({ length: 12 }, (_, i) => -55 + i * 10).flatMap((a) => [turnedTo(x, a, 0), turnedTo(x, a, now - a)]).sort(byFit).slice(0, SKEWB.angles); });
+  const first = [...one, ...tried.sort(byFit).slice(0, SKEWB.tried).map((x) => better(x, 'second', 1, 10)).sort(byFit).slice(0, SKEWB.last).map(closed)].sort(byAll);
+  const hopped = first.slice(0, 2).flatMap((x) => SKEWB.hops.map((d) => [0, d / 2, d].map((back) => turnedTo(x, x.pose.turns[0] / D + d, -back)).sort(byFit)[0])).map(closed); // between two angles it can get stuck
+  const [best, ...rest] = [...first, ...hopped].sort(byAll), places = eight(best), near = (NEARBY * best.pose.f) / best.pose.t[2], next = nextOf(rest.filter((x) => farApart(eight(x), places) >= near));
+  const lead = next - best.all, sure = best.fit < SKEWB_FITS[hollow ? 'hollow' : 'straight'] && best.part < HALF && !best.few && lead >= SKEWB_LEAD && !stands(best, step);
+  return { gaps: best.gaps, pose: best.pose, cost: best.fit, lead, sure, option, turn: byHand(best, places), ...(hollow && { hollow }) };
+}
+/** The numbers of the outline turned by hand that lies most like it: { hand, spin, place }. */
+function byHand({ pose }, places) {
+  const z = pose.t[2], place = { u: (pose.f * pose.t[0]) / z, v: (pose.f * pose.t[1]) / z, r: (pose.f * Math.sqrt(3)) / z }, o = axisOptions('skewb')[0], twist = wrap((pose.turns[0] - pose.turns[1]) / D, 120), hand = twist < 0 ? -1 : 1;
+  const all = Array.from({ length: 72 }, (_, i) => { const spin = i * 5 - 180; return { spin, off: farApart(places, eight({ axis: axisOf('skewb', o.axis), pose: turnedPose(o, { twist, spin, place }) })) }; });
+  return { hand, spin: all.reduce((a, b) => (b.off < a.off ? b : a)).spin, place };
+}
+
 /**
  * picture: { data, width, height }, 960 pixels on its long side, or 1440 when it was not aimed: there the puzzle is often small.
  * option: the side chosen on the camera; start: the pose of the outline there; place: the circle there, for a slash;
- * aimed: the puzzle was held in that outline; all: look on every side, not only the chosen one (see waysToLook).
+ * aimed: the puzzle was held in that outline; all: look on every side, not only the chosen one; hollow: a Skewb with hollow edges (see waysToLook).
  * { gaps: those that are off, pose, sure, cost, lead, option: the side that is off, turn: for the outline turned by hand }
  */
-export function findPuzzle(picture, { puzzle, option, start, place = { u: 0, v: 0, r: 0.2 }, aimed = true, all = true }) {
+export function findPuzzle(picture, { puzzle, option, start, place = { u: 0, v: 0, r: 0.2 }, aimed = true, all = true, hollow = false }) {
   const axis = axisOptions(puzzle)[option].axis, maps = { coarse: edgeMap(picture, 3), fine: edgeMap(picture, 1) };
   if (axisOf(puzzle, axis).kind === 'slash') return { ...findSlash(maps, option, place), option };
+  if (puzzle === 'skewb') return findSkewb(maps, option, start, aimed, hollow);
   return all ? findSide(maps, puzzle, option, start, aimed) : { ...findLayers(maps, puzzle, option, start, aimed), option };
 }

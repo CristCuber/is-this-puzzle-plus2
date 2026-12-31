@@ -72,7 +72,7 @@ export function edgeMap(picture, step) {
   return { w, h, near, list };
 }
 
-/** faces: from withSeams. The lines in view as short strokes: [u, v, direction across the line, weight]. */
+/** faces: from withSeams. The lines in view as short strokes: [u, v, direction across the line, weight, block (null for a cut)]. */
 export function strokes(faces, every = 0.012) {
   const order = [...new Set(faces.map((f) => f.block))], out = [];
   for (const f of faces) {
@@ -82,7 +82,7 @@ export function strokes(faces, every = 0.012) {
       const du = b.u - a.u, dv = b.v - a.v, long = Math.hypot(du, dv), n = Math.max(2, Math.round(long / every)), across = Math.atan2(du, -dv);
       for (let i = 0; i < n; i++) {
         const k = (i + 0.5) / n, u = a.u + du * k, v = a.v + dv * k;
-        if (!nearer.some((g) => inside(g.points, u, v))) out.push([u, v, across, (weight * long) / n]);
+        if (!nearer.some((g) => inside(g.points, u, v))) out.push([u, v, across, (weight * long) / n, f.face === null ? null : f.block]);
       }
     }
   }

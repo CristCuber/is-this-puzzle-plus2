@@ -20,6 +20,14 @@ test('FR-020: a search takes a while, and the puzzle is still caught after the h
   const state = { option: 0, gaps: [0], pose: poseOf('333', 0, [0], { twists: [33] }) }, f = follow(draw('333', 0, [0], poseOf('333', 0, [0], { twists: [33], tilt: 8, lean: 6, right: 0.05, size: 1.02 })), '333', state, { wide: true });
   assert.ok(f.fit < LOST, `${f.fit}`); assert.ok(apart('333', 0, 33, twistOf(f.state)) < 3);
 });
+for (const [puzzle, more] of [['333', { right: 0.09 }], ['minx', { right: -0.09, size: 1.04 }], ['sq1', { right: 0.08, tilt: 4 }]]) test(`FR-020: ${puzzle}: a quick move of the hand between two pictures does not lose it`, () => {
+  const state = { option: 0, gaps: [0], pose: poseOf(puzzle, 0, [0], { twists: [33] }) }, f = follow(draw(puzzle, 0, [0], poseOf(puzzle, 0, [0], { twists: [33], ...more })), puzzle, state);
+  assert.ok(f.fit < LOST, `${f.fit}`); assert.ok(apart(puzzle, 0, 33, twistOf(f.state)) < 3, `${twistOf(f.state)}`);
+});
+for (const more of [{ right: 0.15, size: 0.93 }, { right: -0.13, lean: 9 }]) test(`FR-020: ${JSON.stringify(more)}: after a search it is found again farther away`, () => {
+  const state = { option: 0, gaps: [0], pose: poseOf('333', 0, [0], { twists: [33] }) }, f = follow(draw('333', 0, [0], poseOf('333', 0, [0], { twists: [33], ...more })), '333', state, { wide: true });
+  assert.ok(f.fit < LOST, `${f.fit}`); assert.ok(apart('333', 0, 33, twistOf(f.state)) < 3, `${twistOf(f.state)}`);
+});
 test('FR-020: a puzzle that is gone, or somewhere else, does not count as followed', () => {
   const state = { option: 0, gaps: [0], pose: poseOf('333', 0, [0], { twists: [33] }) };
   assert.ok(!(follow(draw('333', 0, [0], null, { nothing: true }), '333', state).fit < LOST), 'gone');

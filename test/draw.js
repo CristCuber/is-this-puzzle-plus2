@@ -14,8 +14,8 @@ export function poseOf(puzzle, option, gaps, { twists, tilt = 5, lean = 4, right
   return { ...p, right: spin(p.right), down: spin(p.down), fwd: spin(p.fwd), t: [p.t[0] + right * p.t[2], p.t[1], p.t[2] / size], turns };
 }
 
-/** { data (RGBA), width, height }; nothing: the table without a puzzle. */
-export const draw = (puzzle, option, gaps, pose, { nothing = false } = {}) => paint(nothing ? [] : withSeams(puzzle, axisOptions(puzzle)[option].axis, gaps, pose));
+/** { data (RGBA), width, height }; nothing: the table without a puzzle; hollow: a Skewb with hollow edges. */
+export const draw = (puzzle, option, gaps, pose, { nothing = false, hollow = false } = {}) => paint(nothing ? [] : withSeams(puzzle, axisOptions(puzzle)[option].axis, gaps, pose, hollow));
 
 /**
  * A puzzle with several sides turned at once, which must not share pieces. Cut here on its own, without the outlines of the app.

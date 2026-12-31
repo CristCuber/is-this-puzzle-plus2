@@ -89,3 +89,9 @@ test('the tip of a Pyraminx is as long as on a real one', () => {
   assert.ok(Math.max(...share) - Math.min(...share) < 0.015, `${share}`);
   assert.ok(Math.abs((3 - cuts[0]) / 4 - measured) <= 0.022, `${(3 - cuts[0]) / 4}, measured ${measured}`);
 });
+test('FR-019: hollow edges move only what lies between the corners of a Skewb', () => {
+  const [flat] = blocks('skewb', 'a0', [0]), [hollow] = blocks('skewb', 'a0', [0], true), far = (b) => b.points.filter((q) => q.faces.length === 3).map((q) => q.at);
+  assert.deepEqual(far(hollow), far(flat)); assert.equal(hollow.points.length, flat.points.length + 3, 'and the middle of its 3 whole edges');
+  for (const q of hollow.points.filter((x) => x.faces.length === 2)) assert.ok(Math.max(...q.at.map(Math.abs)) < 0.97, q.id);
+  assert.deepEqual(blocks('333', 'a0', [0], true), blocks('333', 'a0', [0]));
+});

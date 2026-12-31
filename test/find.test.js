@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canFind, findPuzzle, waysToLook } from '../src/find.js';
 import * as M from '../src/marks.js';
-import { axisOptions, turnedPose, slashStand } from '../src/pose.js';
+import { axisOptions, slashStand, startPose, turnedPose } from '../src/pose.js';
 import { PUZZLES } from '../src/puzzles.js';
-import { rotate } from '../src/vec.js';
+import { add, rotate, scale } from '../src/vec.js';
 import { D, H, W, apart, draw, poseOf, sampler } from './draw.js';
 
 const start = (puzzle, option) => { const m = M.setOption(M.newMarks(puzzle), option); return m.pose; };
@@ -76,8 +76,33 @@ test('FR-004: a puzzle that is aligned is never read as far off', () => {
   const s = search('333', 0, [0], [0]);
   if (s.found.sure) assert.ok(read('333', 0, s).every((a) => a < 4));
 });
-test('FR-004: only for the puzzles on which it was reliable, and never for an added photo', () => {
-  const plan = { kind: 'a', flip: false, wanted: [1], known: [0] };
-  for (const id of Object.keys(PUZZLES)) assert.equal(canFind(M.newMarks(id)), id !== 'skewb', id);
-  assert.equal(canFind(M.newMarks('333', plan)), false);
+test('FR-004: for every puzzle', () => {
+  for (const id of Object.keys(PUZZLES)) assert.equal(canFind(M.newMarks(id)), true, id);
+});
+
+/** A Square-1 lying on its side, layers to the left and right; walk: degrees around the table from where layer 1 is in front. */
+function lying(walk, twist, gap) {
+  const o = axisOptions('sq1')[0], up = [1, 0, 0], s = Math.PI / 180, eye = add(scale(up, Math.sin(38 * s)), scale(rotate([0, 0, 1], up, walk * s), Math.cos(38 * s)));
+  const p = startPose('sq1', { ...o, up, eye }, [gap]); return { ...p, t: [p.t[0], p.t[1], p.t[2] / 1.05], turns: [twist * s, 0] };
+}
+for (const [walk, twist, gap] of [[40, 35, 0], [-55, 40, 0], [75, -38, 0], [140, 33, 1], [-120, 42, 1]]) test(`FR-019: a Square-1 lying on its side is found too (${walk}, ${twist}, layer ${gap + 1})`, () => {
+  const picture = draw('sq1', 0, [gap], lying(walk, twist, gap)), f = findPuzzle(picture, { puzzle: 'sq1', option: 0, start: M.newMarks('sq1').pose, aimed: true, all: true });
+  assert.ok(f.sure, `${f.cost.toFixed(2)} ${f.lead.toFixed(2)}`); assert.equal(f.option, 0); assert.equal(f.gaps.length, 1); const got = read('sq1', 0, { picture, found: f }); assert.ok(apart('sq1', 0, twist, got[f.gaps[0]]) < 4, `${got}`); // lying, either end may be called the top
+});
+
+/** A Skewb in the circle of the camera; one half lies on the table. */
+const skewb = (twist, spin, hollow) => draw('skewb', 0, [0], turnedPose(axisOptions('skewb')[0], { twist, spin, place: { u: 0.01, v: -0.01, r: 0.3 } }), { hollow });
+const lookAt = (picture) => { const place = { u: 0, v: 0, r: 0.32 }, { pose } = M.setTurn(M.newMarks('skewb'), { place }); return waysToLook('skewb').map((way) => findPuzzle(picture, { puzzle: 'skewb', option: 0, start: pose, place, aimed: true, ...way })); };
+test('FR-019: a Skewb is looked for in both shapes, with straight and with hollow edges', () => assert.deepEqual(waysToLook('skewb'), [{ all: true, hollow: true }, { all: true }]));
+for (const [twist, spin, hollow] of [[42, 20, true], [-38, -60, true], [50, 100, true], [40, -20, false], [-45, 75, false]]) test(`FR-019: a Skewb is found (${twist}, seen from ${spin}, ${hollow ? 'hollow' : 'straight'} edges)`, () => {
+  const picture = skewb(twist, spin, hollow), all = lookAt(picture), sure = all.filter((f) => f.sure); assert.ok(sure.length, all.map((f) => `${f.cost.toFixed(2)}/${f.lead.toFixed(2)}`).join(' '));
+  for (const found of sure) { const got = read('skewb', 0, { picture, found }); assert.ok(apart('skewb', 0, twist, got[0]) < 4, `${got}`); assert.equal(found.turn.hand, Math.sign(twist)); }
+});
+test('FR-019: a straight Skewb, or none, is never found', () => {
+  for (const spin of [10, 130]) for (const hollow of [true, false]) assert.ok(lookAt(skewb(0, spin, hollow)).every((f) => !f.sure), `${spin} ${hollow}`);
+  assert.ok(lookAt(draw('skewb', 0, [0], null, { nothing: true })).every((f) => !f.sure));
+});
+test('FR-019: a found Skewb can be turned on by hand from where it lies', () => {
+  const found = lookAt(skewb(42, 20, true)).find((f) => f.sure), m = M.setTurn(M.newMarks('skewb'), found.turn), off = Math.abs(((found.turn.spin - 20 + 540) % 360) - 180);
+  assert.ok(Math.hypot(m.place.u - 0.01, m.place.v + 0.01) < 0.03 && Math.abs(m.place.r / 0.3 - 1) < 0.15, JSON.stringify(found.turn)); assert.ok(off < 15, `${found.turn.spin}`);
 });

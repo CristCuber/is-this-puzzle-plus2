@@ -72,8 +72,9 @@ test('readMarks passes on why points do not work', () => assert.equal(R.readMark
 
 test('what the next photo has to show', () => {
   const first = M.newMarks('minx');
-  assert.deepEqual(R.nextPhoto(sum([pair(0, 50), unseen(1)]), first), { kind: 'a', flip: true, wanted: [1], known: [0] });
-  assert.deepEqual(R.nextPhoto(sum([pair(0, 10), pair(1, 46)]), M.newMarks('333')), { kind: 'a', flip: false, wanted: [1], known: [0] });
+  assert.deepEqual(R.nextPhoto(sum([pair(0, 50), unseen(1)]), first), { kind: 'a', flip: true, wanted: [1], known: [0], told: [{ k: 0, angle: 50, error: 3 }] });
+  assert.deepEqual(R.nextPhoto(sum([pair(0, 10), pair(1, 46)]), M.newMarks('333')), { kind: 'a', flip: false, wanted: [1], known: [0], told: [{ k: 0, angle: 10, error: 3 }, { k: 1, angle: 46, error: 3 }] });
+  assert.deepEqual(R.nextPhoto(sum([pair(0, 46), eye(1)]), M.newMarks('333')).told, [{ k: 0, angle: 46, error: 3 }, { k: 1, angle: 0, error: 0 }], 'aligned by eye');
 });
 test('an added photo keeps the layer numbers of the first one', () => {
   const plan = { kind: 'a', flip: true, wanted: [1], known: [0] }, m = M.newMarks('minx', plan);

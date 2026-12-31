@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/marks.js';
 import { dial } from '../src/dial.js';
+import { axisOptions, turnedPose } from '../src/pose.js';
 import { PUZZLES } from '../src/puzzles.js';
 import { aim, circleIn, fromAim, moveAim, toScreen } from '../src/view.js';
 
@@ -101,4 +102,8 @@ test('the photo is laid under an outline that stays put, and two fingers move th
   const right = moveAim(v, place, box, { x: 0, y: 0, dx: 30, dy: 0, by: 1 }); assert.ok(right.u < place.u && Math.abs(right.v - place.v) < 1e-9); // the photo went right, so the outline lies further left on it
   assert.ok(moveAim(v, place, box, { x: 195, y: 250, dx: 0, dy: 0, by: 2 }).r < place.r); // a bigger photo under the same outline
   const far = moveAim(v, place, box, { x: 0, y: 0, dx: 1e5, dy: -1e5, by: 1e-3 }); assert.ok(Math.abs(far.u) <= 0.375 && Math.abs(far.v) <= 0.5 && far.r <= 0.6);
+});
+test('FR-021: a view of a Skewb without one colour on both parts is known, because nothing can be measured there', () => {
+  const at = (twist, spin) => M.placed(M.newMarks('skewb'), { gaps: [0], pose: turnedPose(axisOptions('skewb')[0], { twist, spin, place: { u: 0, v: 0, r: 0.3 } }) }, () => [128, 128, 128]);
+  assert.equal(M.comparable(at(50, -15)), false); assert.equal(M.comparable(at(50, 90)), true); assert.equal(M.comparable(at(-35, 0)), true);
 });

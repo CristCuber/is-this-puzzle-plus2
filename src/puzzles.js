@@ -30,7 +30,8 @@ export const PUZZLES = {
   minx: { faces: solid(dodecaFaces), axes: axes(half(dodecaFaces), [0.692, -0.692], 72) }, // from corners marked on 7 photos of one real puzzle: 0.688 to 0.695
   // A corner is 3 from the centre and the opposite face 1 on the other side. Tip: 5/3 would be three equal layers, the one real puzzle measured has 1.80; this is where its photos fit best and most often.
   pyram: { faces: solid(tetraFaces), axes: axes(tetraFaces.map((n) => scale(n, -1)), [1.72, 1 / 3], 120) },
-  skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120), space: 0.06 },
+  // hollow: how much nearer to the centre the edges of many real ones are halfway between two corners; between 0.03 and 0.06 it fits 6 photos and a clip of two real ones about equally well.
+  skewb: { faces: solid(cubeFaces), axes: axes(half(octaFaces), [0], 120), space: 0.06, hollow: 0.04 },
   fto: { faces: solid(octaFaces), axes: axes(half(octaFaces), [1 / 3, -1 / 3], 120) },
   sq1: {
     faces: solid(cubeFaces),
@@ -52,9 +53,10 @@ export function axisOf(puzzle, axisId) {
 /**
  * The puzzle split only at the given gaps (0 = below the first layer). Layers that are still
  * aligned stay one block, so nobody has to mark all layers of a 7x7.
+ * asHollow: with the edges of a Skewb as they are on many real ones. Only to find it; the points to mark are those of the plain shape.
  */
-export function blocks(puzzle, axisId, gaps) {
-  const axis = axisOf(puzzle, axisId), { faces, space = 0 } = PUZZLES[puzzle];
+export function blocks(puzzle, axisId, gaps, asHollow = false) {
+  const axis = axisOf(puzzle, axisId), { faces, space = 0, hollow = 0 } = PUZZLES[puzzle], shape = (points) => (asHollow && hollow ? hollowed(points, 1 - hollow) : points);
   const cutAt = [...new Set(gaps)].sort((a, b) => a - b);
   if (cutAt.some((g) => !(g in axis.cuts))) throw new RangeError(`${puzzle} has no gap ${gaps}`);
   const ends = [-1, ...cutAt, axis.cuts.length];
@@ -62,10 +64,15 @@ export function blocks(puzzle, axisId, gaps) {
     const start = ends[i], planes = faces.map((f, k) => ({ ...f, id: `f${k}`, face: k }));
     if (start >= 0) planes.push({ n: axis.dir, d: axis.cuts[start] - space, id: `g${start}` });
     if (end < axis.cuts.length) planes.push({ n: scale(axis.dir, -1), d: -axis.cuts[end] - space, id: `g${end}` });
-    return { layers: Array.from({ length: end - start }, (_, k) => start + 1 + k), points: corners(planes) };
+    return { layers: Array.from({ length: end - start }, (_, k) => start + 1 + k), points: shape(corners(planes)) };
   });
 }
 
+/** What lies halfway between two corners of a cube moves towards its centre, on whole edges too. */
+function hollowed(points, k) {
+  const whole = points.filter((q) => q.faces.length === 3), middles = whole.flatMap((p, i) => whole.slice(i + 1).map((q) => ({ id: `${p.id} to ${q.id}`, at: scale(add(p.at, q.at), k / 2), faces: p.faces.filter((f) => q.faces.includes(f)) })).filter((q) => q.faces.length === 2));
+  return [...points.map((q) => (whole.includes(q) ? q : { ...q, at: scale(q.at, k) })), ...middles];
+}
 function corners(planes) {
   const found = [];
   for (let i = 0; i < planes.length; i++) for (let j = 0; j < i; j++) {

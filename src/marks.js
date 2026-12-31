@@ -35,7 +35,7 @@ export const setTurn = (m, change) => { const now = { ...m, ...change }; return 
 
 /**
  * plan: for a photo added to an earlier one. Layers keep the numbers of the first photo.
- * { kind: axis kind, flip: seen from the other end, wanted: [k], known: [k] }, k = pair of layers k+1 and k+2.
+ * { kind: axis kind, flip: seen from the other end, wanted: [k], known: [k], told: [{ k, angle, error }] }, k = pair of layers k+1 and k+2.
  */
 export function newMarks(puzzle, plan = null) {
   const m = { puzzle, plan, flip: plan?.flip ?? false };
@@ -45,7 +45,22 @@ export function newMarks(puzzle, plan = null) {
 export const sides = (m) => m.puzzle === 'skewb' ? [0] : axisOptions(m.puzzle).flatMap((o, i, all) => (all.findIndex((x) => x.axis === o.axis) === i && (!m.plan || kindOf(m.puzzle, o) === m.plan.kind) ? [i] : []));
 const kindOf = (puzzle, o) => axisOf(puzzle, o.axis).kind ?? 'a';
 export const axisKind = (m) => kindOf(m.puzzle, axisOptions(m.puzzle)[m.option]);
-export const swapNumbers = (m) => setOption({ ...m, flip: !m.flip }, m.option);
+/** Points of the app itself stay: they say nothing about the numbers. */
+export const swapNumbers = (m) => (m.auto ? { ...m, flip: !m.flip } : setOption({ ...m, flip: !m.flip }, m.option));
+const ALIKE = 5; // degrees: how far off the app's own reading may be, on top of the first photo's
+/**
+ * The layer numbers of an added photo on which the app placed the points, by what is known from the photos before (plan.told).
+ * { marks } with the right numbers; or marks null and why: 'other' when no numbering fits them, so it is another side or a wrong reading; 'unclear' when a person has to say.
+ */
+export function numbered(m) {
+  const { kind, told } = m.plan, { step } = axis(m), c = cuts(m);
+  if (axisKind(m) !== kind) return { marks: null, why: 'other' };
+  const off = (a) => { const all = step ?? 360, v = ((a % all) + all) % all; return Math.min(v, all - v); }; // its shape looks alike again after `step`
+  const angle = (gap) => { const i = c.indexOf(gap); return ((m.pose.turns[i] - m.pose.turns[i + 1]) * 180) / Math.PI; };
+  const fits = (x) => gapList(x).every(({ gap, k, state }) => { const t = told.find((p) => p.k === k); return !t || state === 'hidden' || Math.abs(off(t.angle) - off(state === 'turned' ? angle(gap) : 0)) <= Math.max(3, t.error) + ALIKE; });
+  const good = (m.gaps.length === 1 ? [m.flip] : [false, true]).map((flip) => ({ ...m, flip })).filter(fits);
+  return good.length === 1 ? { marks: good[0], why: null } : { marks: null, why: good.length ? 'unclear' : 'other' };
+}
 /** Whether the first part is the one towards the camera. An outline turned by hand can show either. */
 export const firstIsNear = (m) => (spins(m) ? dot(axis(m).dir, m.pose.fwd) <= 0 : axisOptions(m.puzzle)[m.option].near);
 /** Which pair of layers a gap is, counted from the side seen in the first photo. */
@@ -190,6 +205,8 @@ export function colourPair(m, gap, sample) {
   const s = colourSpots(m, gap);
   return s && [s.a, s.b].map((list) => median(list.map(([u, v]) => sample(u, v))));
 }
+/** Whether the photo shows one side on both parts of every gap that is off. Only the view counts here, not the colours. */
+export const comparable = (m) => turnedGaps(m).every((gap) => { const grey = () => [128, 128, 128]; return colourPair(propose(m, gap, grey), gap, grey) !== null; });
 /** Starts with the pairing whose colours look most alike. The person confirms or changes it. */
 export function propose(m, gap, sample) {
   let best = null, now = m;

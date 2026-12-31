@@ -44,7 +44,7 @@ If it says **Not found yet**, the app keeps looking. Try another view, or tap **
 
 If you already have a photo, tap **Choose photo**.
 
-The app does not catch a Skewb or an added photo by itself: tap **Take photo** for those. For a Square-1 that is off both ways at once, tap **Shoot it**. If the live camera cannot open, you see an outline instead of the circle. Tap the arrows until its turned layer is the one that is off, then take the photo.
+For a Square-1 that is off both ways at once, tap **Shoot it**. If the live camera cannot open, you see an outline instead of the circle. Tap the arrows until its turned layer is the one that is off, then take the photo.
 
 <p><img src="images/en/camera.jpg" width="240" alt="Camera screen: the app has found a 3x3, with lines on the puzzle and a yellow ring filling up"></p>
 
@@ -59,7 +59,7 @@ When it says **All correct?**, look at the points and the layers first:
 
 If the photo is blurred or part of the puzzle is missing, tap **Find again** or **Retake**.
 
-If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Skewb is always done by hand.
+If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself).
 
 <p>
 <img src="images/en/find.jpg" width="240" alt="The app is finding the corners, with a button to choose the layer yourself">
@@ -164,10 +164,10 @@ When enough points are placed, go on with [checking the colours](#4-check-the-co
 
 ## Skewb and Square-1
 
-The camera does not catch a Skewb by itself. Fill the circle with the puzzle and tap **Take photo**. It does catch a Square-1, off at the top or bottom layer or along the slash, but not both at once. When you place the points yourself, there is one more step first: turning the outline.
+The camera catches both by itself. Show one colour of a Skewb on both parts. A Square-1 is caught when it is off at the top or bottom layer or along the slash, but not both at once. When you place the points yourself, there is one more step first: turning the outline.
 
 **Skewb**
-1. Take a photo with one colour seen on both parts.
+1. When the camera catches it, follow the 5 normal steps. If the app cannot place the points, go on here.
 2. Swipe left or right to turn the outline. Use two fingers to move or zoom the photo.
 3. If no angle fits, switch between **Twist left** and **Twist right**.
 4. When it is close, tap **Place points**.
@@ -188,8 +188,8 @@ The camera does not catch a Skewb by itself. Fill the circle with the puzzle and
 
 1. On the **Which layer is off?** screen (tap **Choose layer myself**, or **Change layer** if the app already placed the points), choose **Can’t see** for the pair that is not clear, and measure the pair you can see first.
 2. If the result says **Not all seen**, tap **Add a photo**. The app tells you which pair to show.
-3. Walk around and take another photo without touching the puzzle.
-4. The layer numbers must match the first photo. If they are the other way round, tap **Swap layer numbers**.
+3. Walk around without touching the puzzle. The app catches it again by itself.
+4. The app numbers the layers like the first photo. If it is not sure, it shows both so that you can compare. If the numbers are the other way round, tap **Swap layer numbers**.
 
 The app combines all photos into one result.
 

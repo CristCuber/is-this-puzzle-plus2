@@ -21,8 +21,8 @@
 
 ### ทำอะไรได้
 
-- เปิดกล้องแล้วแอปจับลูกให้เอง วางจุดบนมุมของลูก คุณตรวจและแก้จุด แล้วแอปคำนวณมุมให้ (Skewb และ Square-1 ที่บิดทั้งสองแนว ต้องกดถ่ายเอง)
-- ถ้าแอปไม่มั่นใจ จะไม่วางจุดให้ และให้คุณวางเอง (Skewb วางเองทุกครั้ง)
+- เปิดกล้องแล้วแอปจับลูกให้เอง วางจุดบนมุมของลูก คุณตรวจและแก้จุด แล้วแอปคำนวณมุมให้ (Square-1 ที่บิดทั้งสองแนว ต้องกดถ่ายเอง)
+- ถ้าแอปไม่มั่นใจ จะไม่วางจุดให้ และให้คุณวางเอง
 - รองรับ 2x2 ถึง 7x7, Megaminx, Pyraminx, Skewb, Square-1 และ FTO (ไม่รองรับ Clock)
 - ตอบว่า **ก้ำกึ่ง** เมื่อมุมใกล้เกณฑ์เกินไป แทนการเดา
 - ใช้แบบออฟไลน์ได้หลังเปิดครั้งแรก และเพิ่มลงหน้าจอโฮมได้
@@ -78,8 +78,8 @@ A web app that uses a phone camera to help measure how many degrees a twisty puz
 
 ### What it does
 
-- Open the camera and the app catches the puzzle by itself and places points on its corners. You check and correct them, and the app works out the angle. (A Skewb, and a Square-1 that is off both ways, need a tap to take the photo.)
-- If the app is not sure, it places nothing and you do it yourself (always for Skewb).
+- Open the camera and the app catches the puzzle by itself and places points on its corners. You check and correct them, and the app works out the angle. (A Square-1 that is off both ways needs a tap to take the photo.)
+- If the app is not sure, it places nothing and you do it yourself.
 - Supports 2x2 to 7x7, Megaminx, Pyraminx, Skewb, Square-1 and FTO (not Clock).
 - Says **Unclear** when the angle is too close to the limit, instead of guessing.
 - Works offline after the first visit, and can be added to the home screen.

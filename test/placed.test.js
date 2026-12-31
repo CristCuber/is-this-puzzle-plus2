@@ -110,8 +110,8 @@ test('FR-004: two searches: nothing when neither is sure, and stopping ends both
   const { ws, job } = await two(); ws[0].onerror({ preventDefault() {} }); ws[1].onmessage({ data: { sure: false } }); assert.equal(!!(await job.done)?.sure, false);
   const b = await two(); let came = false; b.job.done.then(() => { came = true; }); b.job.stop(); await tick(); assert.deepEqual(b.ws.map((w) => w.ended), [1, 1]); assert.equal(came, false);
 });
-test('FR-004: cubes are looked for on the chosen side and on every side; for the others every side is enough; a Square-1 has its slash besides', () => {
-  for (const id of Object.keys(PUZZLES).filter((x) => x !== 'sq1')) assert.deepEqual(waysToLook(id), /^\d+$/.test(id) ? [{ all: false }, { all: true }] : [{ all: true }], id);
+test('FR-004: cubes are looked for on the chosen side and on every side; for the others every side is enough; a Square-1 has its slash besides, a Skewb two shapes', () => {
+  for (const id of Object.keys(PUZZLES).filter((x) => !['sq1', 'skewb'].includes(x))) assert.deepEqual(waysToLook(id), /^\d+$/.test(id) ? [{ all: false }, { all: true }] : [{ all: true }], id);
 });
 test('FR-004: the new screens have their words, in both languages', () => {
   for (const s of [TEXT.th, TEXT.en]) for (const k of ['find.title', 'find.detail', 'find.layer', 'find.mark', 'find.turn', 'check.title', 'check.tip', 'check.more', 'none.layer', 'none.mark', 'none.turn']) assert.ok(s[k]?.trim(), k);
