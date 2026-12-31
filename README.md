@@ -26,7 +26,7 @@
 - รองรับ 2x2 ถึง 7x7, Megaminx, Pyraminx, Skewb, Square-1 และ FTO (ไม่รองรับ Clock)
 - ตอบว่า **ก้ำกึ่ง** เมื่อมุมใกล้เกณฑ์เกินไป แทนการเดา
 - ใช้แบบออฟไลน์ได้หลังเปิดครั้งแรก และเพิ่มลงหน้าจอโฮมได้
-- มีภาษาไทยและอังกฤษ
+- มีภาษาไทยและอังกฤษ และมีคู่มือย่อในแอป
 - ภาพอยู่ในเครื่องเท่านั้น ไม่มีการส่งออก
 
 ### เกณฑ์ที่ใช้
@@ -63,7 +63,7 @@
 | `npm test` | รันชุดทดสอบทั้งหมด |
 | `npm run stamp` | รันทุกครั้งหลังแก้ไฟล์ใน `src/` เพื่ออัปเดตรายการไฟล์ออฟไลน์ |
 
-แอปอยู่ใน `src/` เป็น JavaScript ล้วน ไม่มีขั้นตอน build เกณฑ์และเลขข้ออยู่ใน [src/rules.js](src/rules.js) ที่เดียว เมื่อ push ขึ้น `main` ระบบจะรันชุดทดสอบก่อน แล้วจึงขึ้น GitHub Pages
+แอปอยู่ใน `src/` เป็น JavaScript ล้วน ไม่มีขั้นตอน build เกณฑ์และเลขข้ออยู่ใน [src/rules.js](src/rules.js) ที่เดียว คู่มือในแอปอยู่ใน [src/guide.js](src/guide.js) และเลขเวอร์ชันที่ต้องเพิ่มทุกครั้งก่อนขึ้นเว็บอยู่ใน [src/version.js](src/version.js) เมื่อ push ขึ้น `main` ระบบจะรันชุดทดสอบก่อน แล้วจึงขึ้น GitHub Pages
 
 โค้ดของแอปใช้ [MIT License](LICENSE) ส่วนฟอนต์ K2D ใช้ตาม [SIL Open Font License](src/fonts/OFL.txt)
 
@@ -82,7 +82,7 @@ A web app that uses a phone camera to help measure how many degrees a twisty puz
 - Supports 2x2 to 7x7, Megaminx, Pyraminx, Skewb, Square-1 and FTO (not Clock).
 - Says **Unclear** when the angle is too close to the limit, instead of guessing.
 - Works offline after the first visit, and can be added to the home screen.
-- Thai and English.
+- Thai and English, with a short guide inside the app.
 - Photos stay on the phone. Nothing is sent.
 
 ### Limits used
@@ -119,6 +119,6 @@ You need Node.js (GitHub Actions uses version 24). There are no packages to inst
 | `npm test` | Runs all tests |
 | `npm run stamp` | Run after every change in `src/` to update the list of offline files |
 
-The app is in `src/`: plain JavaScript with no build step. The limits and Regulation numbers are only in [src/rules.js](src/rules.js). A push to `main` runs the tests first, then publishes to GitHub Pages.
+The app is in `src/`: plain JavaScript with no build step. The limits and Regulation numbers are only in [src/rules.js](src/rules.js). The guide inside the app is in [src/guide.js](src/guide.js). Raise the version in [src/version.js](src/version.js) before every release. A push to `main` runs the tests first, then publishes to GitHub Pages.
 
 The app's code is under the [MIT License](LICENSE). The K2D font is under the [SIL Open Font License](src/fonts/OFL.txt).

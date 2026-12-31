@@ -1,7 +1,8 @@
 export const TEXT = {
   th: {
     'lang.switch': 'Switch to English',
-    'start.warning': 'ไม่ใช่แอปของ WCA', 'start.detail': 'ใช้เป็นเครื่องมือช่วยเท่านั้น ผลจากแอปนี้ไม่ได้ถูก\u2060ต้อง 100% กรรมการเป็นผู้ตัดสิน', 'start.go': 'เข้าใจแล้ว เริ่มวัด',
+    'start.warning': 'ไม่ใช่แอปของ WCA', 'start.detail': 'ใช้เป็นเครื่องมือช่วยเท่านั้น ผลจากแอปนี้ไม่ได้ถูก\u2060ต้อง 100% กรรมการเป็นผู้ตัดสิน', 'start.go': 'เข้าใจแล้ว เริ่มวัด', 'start.version': 'เวอร์ชัน {n}',
+    'guide.title': 'คู่มือ', 'guide.home': 'กลับหน้าแรก', 'guide.all': 'หัวข้อทั้งหมด', 'guide.back': 'ย้อนกลับ', 'guide.next': 'ถัดไป', 'guide.step': 'ขั้น {n} จาก {all}',
     'pick.title': 'เลือก puzzle', 'pick.back': 'กลับ',
     'shoot.change': 'เปลี่ยน puzzle', 'shoot.hint': 'กดลูกศรให้บิดเหมือนลูกจริง แล้วถ่ายจากมุมนั้น', 'shoot.circle': 'ให้ลูกพอดีวง เห็นสีเดียวกันบนทั้งสองส่วน', 'shoot.halves': 'ให้ลูกพอดีวง เห็นทั้งสองครึ่ง', 'shoot.choose': 'เลือกภาพ', 'shoot.take': 'ถ่ายภาพ', 'shoot.opening': 'กำลังเปิดกล้อง',
     'shoot.denied': 'ยังไม่ได้อนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเว็บนี้ในการตั้งค่าเบราว์เซอร์ หรือกดถ่ายภาพเพื่อใช้แอปกล้องของเครื่อง',
@@ -32,7 +33,8 @@ export const TEXT = {
   },
   en: {
     'lang.switch': 'Switch to Thai',
-    'start.warning': 'Not a WCA app', 'start.detail': 'Use it only as an aid. Results are not 100% accurate. The judge decides.', 'start.go': 'I understand, start',
+    'start.warning': 'Not a WCA app', 'start.detail': 'Use it only as an aid. Results are not 100% accurate. The judge decides.', 'start.go': 'I understand, start', 'start.version': 'Version {n}',
+    'guide.title': 'Guide', 'guide.home': 'Back to start', 'guide.all': 'All topics', 'guide.back': 'Back', 'guide.next': 'Next', 'guide.step': 'Step {n} of {all}',
     'pick.title': 'Choose puzzle', 'pick.back': 'Back',
     'shoot.change': 'Change puzzle', 'shoot.hint': 'Match the twist, then shoot from that angle', 'shoot.circle': 'Fill the circle, one colour seen on both parts', 'shoot.halves': 'Fill the circle, both halves in view', 'shoot.choose': 'Choose photo', 'shoot.take': 'Take photo', 'shoot.opening': 'Opening the camera',
     'shoot.denied': 'The camera is not allowed yet. Allow it for this site in your browser settings, or tap Take photo to use the phone’s camera app.',

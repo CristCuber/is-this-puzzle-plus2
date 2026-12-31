@@ -3,6 +3,7 @@ import { colourName } from './colour.js';
 import { bar, comparedFaces, dial, isFlat } from './dial.js';
 import { canFind } from './find.js';
 import { findInBackground } from './finder.js';
+import { guideScreen, turnPage } from './guide.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import { labelSpots } from './labels.js';
 import * as M from './marks.js';
@@ -14,6 +15,7 @@ import { lastResult, restAfter } from './slip.js';
 import { startPicture } from './start-picture.js';
 import { COLOURS as C } from './theme.js';
 import { band } from './verdict.js';
+import { RELEASE } from './version.js';
 import { aim, aimedPose, circleIn, dragStep, fitView, frameView, fromAim, fromGuide, guideAt, moveAim, pan, reachable, refitView, toPhoto, toScreen, zoomAt } from './view.js';
 
 const NAMES = { 222: '2x2', 333: '3x3', 444: '4x4', 555: '5x5', 666: '6x6', 777: '7x7', minx: 'Megaminx', pyram: 'Pyraminx', skewb: 'Skewb', sq1: 'Square-1', fto: 'FTO' };
@@ -28,6 +30,7 @@ const state = { screen: 'start', lang: firstLanguage(saved, navigator.languages)
   at: null,    // the finished photo being looked at
   slot: null,  // where a photo that is open for changes goes back to
   plan: null,  // what a photo to add has to show
+  page: 'list', // the page of the guide that people read, see guide.js
   guide: null, // the side chosen on the camera, as marks without points
   pick: null,  // pair of layers on the dial
   step: 0,     // measurement on the points screen
@@ -75,11 +78,13 @@ function firstPhoto() {
 }
 
 const SCREENS = {
-  start: () => `<section class="screen start">${langButton()}
+  start: () => `<section class="screen start">${langButton()}<p class="version">${t('start.version', { n: RELEASE })}</p>
     <div class="top"><h1 tabindex="-1" lang="en">is this<br>puzzle +2?</h1></div>
     <div class="picture">${startPicture}</div>
     <div class="panel"><h2>${t('start.warning')}</h2><p>${t('start.detail')}</p>
-      <div class="actions"><button class="main" data-do="begin">${t('start.go')}</button></div></div></section>`,
+      <div class="actions"><button class="side" data-do="topics">${t('guide.title')}</button><button class="main" data-do="begin">${t('start.go')}</button></div></div></section>`,
+
+  read: () => guideScreen(state.page, state.lang, langButton()),
 
   pick: () => `<section class="screen pick">${langButton()}<h1 tabindex="-1">${t('pick.title')}</h1>
     <ul>${PICK.map((id) => `<li><button data-do="puzzle" data-id="${id}" aria-pressed="${id === state.puzzle}" lang="en">${NAMES[id]}</button></li>`).join('')}</ul></section>`,
@@ -530,6 +535,10 @@ const ask = (id) => { state.choosing = true; document.getElementById(id).click()
 const DO = {
   lang() { state.lang = state.lang === 'th' ? 'en' : 'th'; try { localStorage.setItem('is-this-plus2-lang', state.lang); } catch { /* not remembered */ } show(); $('.lang').focus(); },
   begin: () => show('shoot'),
+  home: () => show('start'),
+  topics() { state.page = 'list'; show('read', { focus: true }); },
+  topic({ at }) { state.page = +at; show('read', { focus: true }); },
+  turnpage({ by }) { const to = turnPage(state.page, +by); if (to === 'start') { show('start'); return; } state.page = to; show('read', { focus: true }); },
   pick: () => show('pick'),
   puzzle({ id }) { state.puzzle = id; show('shoot'); },
   choose: () => ask('file-choose'),

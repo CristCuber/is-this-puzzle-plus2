@@ -18,6 +18,7 @@ Contents: [Before you start](#before-you-start) · [Measure in 5 steps](#measure
 - You can add it to your home screen:
   - iPhone (Safari): tap Share, then "Add to Home Screen".
   - Android (Chrome): open the ⋮ menu, then choose to add it to the home screen.
+- Tap **Guide** on the start screen to read a short version in the app. It works offline.
 - Switch language at any time with **ไทย / EN** at the top right.
 
 Photos stay on your phone. The app does not send them anywhere, and does not keep them after you close it.
@@ -29,7 +30,7 @@ Photos stay on your phone. The app does not send them anywhere, and does not kee
 Tap **I understand, start**, then **Change puzzle** to pick the type. The app starts on 3x3.
 
 <p>
-<img src="images/en/start.jpg" width="240" alt="Start screen with the warning that this is not a WCA app">
+<img src="images/en/start.jpg" width="240" alt="Start screen with the warning that this is not a WCA app, the Guide button and the version">
 <img src="images/en/pick.jpg" width="240" alt="List of puzzles to choose from">
 </p>
 

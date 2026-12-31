@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { inflateSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { TEXT } from '../src/i18n.js';
+import { GUIDE } from '../src/guide.js';
 
 const at = (p) => new URL(`../src/${p}`, import.meta.url), read = (p) => readFileSync(at(p), 'utf8');
 const all = () => readdirSync(at(''), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith('.')).map((f) => `${f.parentPath}/${f.name}`.split('/src/')[1].replace(/^\/+/, ''));
@@ -18,7 +19,7 @@ test('NFR-004: the app has its own font, with every character and weight that it
     ranges: s.match(/unicode-range: ([^;]+)/)[1].split(', ').map((r) => r.slice(2).split('-').map((x) => parseInt(x, 16))) }));
   for (const f of faces) assert.equal(readFileSync(at(f.file)).subarray(0, 4).toString(), 'wOF2', f.file);
   const used = new Set([...css.replace(/@font-face \{.*?\}/gs, '').matchAll(/font-weight: (\d+)/g)].map((m) => m[1]));
-  for (const w of used) for (const c of new Set(Object.values(TEXT).flatMap((x) => Object.values(x)).join('') + '°±0123456789+?')) {
+  for (const w of used) for (const c of new Set(Object.values(TEXT).flatMap((x) => Object.values(x)).join('') + JSON.stringify(GUIDE) + '°±0123456789+?')) {
     const n = c.codePointAt(0);
     assert.ok(faces.some((f) => f.weight === w && f.ranges.some(([a, b = a]) => n >= a && n <= b)), `${w} ${c} U+${n.toString(16)}`);
   }
