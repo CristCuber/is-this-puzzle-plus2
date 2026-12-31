@@ -66,7 +66,7 @@
 
 แอปอยู่ใน `src/` เป็น JavaScript ล้วน ไม่มีขั้นตอน build เกณฑ์และเลขข้ออยู่ใน [src/rules.js](src/rules.js) ที่เดียว คู่มือในแอปอยู่ใน [src/guide.js](src/guide.js) และเลขเวอร์ชันที่ต้องเพิ่มทุกครั้งก่อนขึ้นเว็บอยู่ใน [src/version.js](src/version.js) เมื่อ push ขึ้น `main` ระบบจะรันชุดทดสอบก่อน แล้วจึงขึ้น GitHub Pages
 
-โค้ดของแอปใช้ [MIT License](LICENSE) ส่วนฟอนต์ K2D ใช้ตาม [SIL Open Font License](src/fonts/OFL.txt)
+โค้ดของแอปใช้ [MIT License](LICENSE) ส่วนฟอนต์ K2D ใช้ตาม [SIL Open Font License](src/fonts/OFL.txt) และ icon ของแต่ละ event มาจาก [cubing/icons](https://github.com/cubing/icons) ใช้ตาม [MIT License](src/icons/events-LICENSE.txt)
 
 ## English
 
@@ -123,4 +123,4 @@ You need Node.js (GitHub Actions uses version 24). There are no packages to inst
 
 The app is in `src/`: plain JavaScript with no build step. The limits and Regulation numbers are only in [src/rules.js](src/rules.js). The guide inside the app is in [src/guide.js](src/guide.js). Raise the version in [src/version.js](src/version.js) before every release. A push to `main` runs the tests first, then publishes to GitHub Pages.
 
-The app's code is under the [MIT License](LICENSE). The K2D font is under the [SIL Open Font License](src/fonts/OFL.txt).
+The app's code is under the [MIT License](LICENSE). The K2D font is under the [SIL Open Font License](src/fonts/OFL.txt). The event icons are from [cubing/icons](https://github.com/cubing/icons), under the [MIT License](src/icons/events-LICENSE.txt).

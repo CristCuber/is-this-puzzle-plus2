@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SRC = fileURLToPath(new URL('./src', import.meta.url)), SKIP = ['sw.js', 'fonts/OFL.txt'];
+const SRC = fileURLToPath(new URL('./src', import.meta.url)), SKIP = ['sw.js', 'fonts/OFL.txt', 'icons/events-LICENSE.txt'];
 
 /** The text that src/sw.js should have for the files in src/ as they are now. */
 export function stamped() {

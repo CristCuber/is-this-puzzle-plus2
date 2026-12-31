@@ -1,4 +1,5 @@
 import { above, keepBack, level } from './back.js';
+import { eventIcon } from './events.js';
 import { closeCamera, frameOf, openCamera, toPhotoFile } from './camera.js';
 import { colourName } from './colour.js';
 import { compare, nextPairing } from './compare.js';
@@ -121,10 +122,10 @@ const SCREENS = {
   read: () => guideScreen(state.page, state.lang, langButton(), { measuring: state.from !== 'start' }),
 
   pick: () => `<section class="screen pick">${langButton()}<div class="with-back"><button class="round" data-do="begin" aria-label="${t('pick.back')}">${arrow('M14 4L7 11L14 18')}</button><h1 tabindex="-1">${t('pick.title')}</h1></div>
-    <ul>${PICK.map((id) => `<li><button data-do="puzzle" data-id="${id}" aria-pressed="${id === state.puzzle}" lang="en">${NAMES[id]}</button></li>`).join('')}</ul></section>`,
+    <ul class="events">${PICK.map((id) => `<li><button data-do="puzzle" data-id="${id}" aria-pressed="${id === state.puzzle}" lang="en">${eventIcon(id)}${NAMES[id]}</button></li>`).join('')}</ul></section>`,
 
   shoot: () => `<section class="screen shoot">${langButton()}
-    <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
+    <div class="top"><h1 tabindex="-1" lang="en" class="${NAMES[state.puzzle].length > 4 ? 'long' : ''}">${eventIcon(state.puzzle)}${NAMES[state.puzzle]}</h1>${state.plan ? `<button class="link" data-do="result">${t('add.back')}</button>` : `<button class="link" data-do="pick">${t('shoot.change')}</button>`}</div>
     <div class="live"><video playsinline muted autoplay hidden></video><svg class="guide" aria-hidden="true"></svg>
       ${last.kept ? `<button class="back" data-do="back" aria-label="${t('add.back')}">${arrow('M8 4L3 9L8 14M3 9H13a5 5 0 0 1 0 10H9')}<span>${t('add.back')}</span></button>` : ''}
       ${catches() ? `<div class="sides"><p class="seen" data-mode="${liveMode()}" role="status">${liveText()}</p></div>` : M.sides(guide()).length > 1 ? sideButtons(sideText(guide())) : ''}</div>

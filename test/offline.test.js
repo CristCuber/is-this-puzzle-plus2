@@ -74,7 +74,7 @@ test('NFR-004: the list of saved files and the version belong to the files as th
   const { stamped } = await import('../stamp.mjs');
   assert.equal(read('sw.js'), stamped());
   const files = JSON.parse(read('sw.js').match(/FILES = (\[.*?\]);/s)[1].replaceAll("'", '"'));
-  assert.deepEqual(files.sort(), all().filter((f) => !['sw.js', 'fonts/OFL.txt'].includes(f)).map((f) => (f === 'index.html' ? './' : f)).sort());
+  assert.deepEqual(files.sort(), all().filter((f) => !['sw.js', 'fonts/OFL.txt', 'icons/events-LICENSE.txt'].includes(f)).map((f) => (f === 'index.html' ? './' : f)).sort());
 });
 
 // ------------------------------------------------------------ the service worker, run with a pretend browser
@@ -101,7 +101,7 @@ test('NFR-004: after one visit every file comes from the phone, without asking t
   assert.ok(b.asked.every((a) => a.cache === 'reload')); // never an old copy from the browser's own cache
   online = down; b.asked.length = 0;
   assert.equal(await b.get('./'), 'file '); assert.equal(await b.get('index.html'), 'file '); assert.equal(await b.get('./?from=poster'), 'file ');
-  for (const f of all().filter((n) => !['sw.js', 'fonts/OFL.txt', 'index.html'].includes(n))) assert.equal(await b.get(f), `file ${f}`);
+  for (const f of all().filter((n) => !['sw.js', 'fonts/OFL.txt', 'icons/events-LICENSE.txt', 'index.html'].includes(n))) assert.equal(await b.get(f), `file ${f}`);
   assert.equal(b.asked.length, 0);
 });
 test('NFR-004: saving works when the browser keeps only 6 connections open', { timeout: 3000 }, async () => {

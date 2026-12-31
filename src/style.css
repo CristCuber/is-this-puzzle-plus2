@@ -86,15 +86,20 @@ h1:focus { outline: none; box-shadow: none; }
 .pick { background: var(--field); padding: calc(20px + env(safe-area-inset-top)) var(--pad) calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; }
 .pick h1 { min-height: 44px; color: var(--on-field); padding-right: 124px; font-size: 27px; font-weight: 800; line-height: 44px; }
 .pick ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pick li:nth-child(n+7) { grid-column: 1 / -1; }
 .pick li button { width: 100%; min-height: 58px; border: 0; border-radius: 36px; background: #fff; font-size: 24px; font-weight: 700; }
-.pick li:nth-child(n+7) button { text-align: left; padding: 0 28px; }
+.event { flex: none; } .event, .event svg { display: block; }
+.pick .events { grid-template-columns: repeat(3, 1fr); }
+.pick .events button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 4px; border-radius: 22px; font-size: 17px; }
+.pick .event { width: 44px; height: 44px; }
+@media (max-width: 360px) { .pick .events { gap: 9px; margin-top: 12px; } .pick .events button { min-height: 98px; font-size: 16px; } } /* all of them on a small phone */
 .pick li button[aria-pressed=true] { background: var(--over); color: var(--on-over); }
 .top :focus-visible, .pick :focus-visible { outline-color: #fff; box-shadow: 0 0 0 3px var(--ink); }
 
 .shoot .top { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-height: calc(92px + env(safe-area-inset-top)); padding: calc(18px + env(safe-area-inset-top)) 150px 30px var(--pad); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); margin-bottom: -26px; }
-.shoot .top h1 { font-size: 40px; font-weight: 800; line-height: 48px; letter-spacing: -.03em; }
-.shoot .top h1.long { font-size: min(36px, 9.6vw); line-height: 44px; }
+.shoot .top h1 { display: inline-flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 800; line-height: 48px; letter-spacing: -.03em; }
+.shoot .top h1.long { font-size: min(36px, 8.4vw); line-height: 44px; }
+.shoot .event { width: .82em; height: .82em; }
+@media (max-width: 360px) { .shoot .top h1 { gap: 7px; } }
 .shoot .top:has(.long) { padding-bottom: 12px; }
 .live { position: relative; width: 100%; aspect-ratio: 3 / 4; flex: 0 1 auto; min-height: 120px; }
 .live video, .live .guide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
