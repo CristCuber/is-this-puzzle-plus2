@@ -167,6 +167,15 @@ h1:focus { outline: none; box-shadow: none; }
 .searching { animation: searching 2.4s linear infinite; }
 @keyframes searching { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .busy i { width: 100%; animation: busy-still 1.4s ease-in-out infinite alternate; } .searching { animation: busy-still 1.4s ease-in-out infinite alternate; } @keyframes busy-still { to { opacity: .35; } } }
+/* which way the phone has to go: see-through, for the puzzle may be behind it */
+.way { opacity: .45; }
+.going { animation: going 1.4s ease-in-out infinite; }
+.phone-to { animation: phone-to 1.8s ease-in-out infinite; }
+.phone-off { animation: phone-off 1.8s ease-in-out infinite; }
+@keyframes going { 0% { transform: translateX(-9px); opacity: 0; } 25% { opacity: 1; } 65%, 80% { transform: translateX(9px); opacity: 1; } 100% { transform: translateX(9px); opacity: 0; } }
+@keyframes phone-to { 0% { transform: translateX(-34px); opacity: 0; } 15% { transform: translateX(-34px); opacity: 1; } 65%, 85% { transform: translateX(16px); opacity: 1; } 100% { transform: translateX(16px); opacity: 0; } }
+@keyframes phone-off { 0% { transform: translateX(48px); opacity: 0; } 15% { transform: translateX(48px); opacity: 1; } 65%, 85% { transform: translateX(-14px); opacity: 1; } 100% { transform: translateX(-14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .going, .phone-to, .phone-off { animation: none; } }
 .found { list-style: none; margin: 8px 0 0; padding: 0; }
 .found li { display: flex; align-items: center; gap: 10px; min-height: 38px; }
 .found .name { font-weight: 700; white-space: nowrap; }

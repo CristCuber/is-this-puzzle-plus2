@@ -8,6 +8,7 @@ import { findFirst, findInBackground, followInBackground } from './finder.js';
 import { guideScreen, topicPage, turnPage } from './guide.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import { labelSpots } from './labels.js';
+import { needs, wayToMove } from './hint.js';
 import { canCatch, sureEnough, tasksFor, watch } from './live.js';
 import * as M from './marks.js';
 import { canAdd, layerNames, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
@@ -15,6 +16,7 @@ import { firstPuzzle } from './puzzles.js';
 import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
+import { wayPicture } from './way.js';
 import { lastResult, restAfter } from './slip.js';
 import { startPicture } from './start-picture.js';
 import { COLOURS as C } from './theme.js';
@@ -81,7 +83,7 @@ const catches = () => !state.noCamera && canCatch(guide());
 const sideKnown = () => !catches() || M.sides(guide()).length === 1;
 const LIVE = { look: ['live.look', 'live.fill'], got: ['live.got', 'live.hold'], near: ['live.near', 'live.which'], none: ['live.none', 'live.help'] };
 const liveMode = () => state.live?.mode ?? 'look';
-const liveText = () => (state.live ? t(LIVE[state.live.mode][0]) : t('shoot.opening'));
+const liveText = () => (!state.live ? t('shoot.opening') : t(state.live.way ? `live.${state.live.way}` : LIVE[state.live.mode][0]));
 const liveNote = () => { const mode = liveMode(); return mode !== 'look' ? t(LIVE[mode][1]) : guide().puzzle === 'skewb' ? t('shoot.circle') : state.plan ? wantedNote() : t(LIVE.look[1]); };
 const wantedNote = () => t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') });
 const againText = () => t(state.photo?.caught ? 'live.again' : 'layer.again');
@@ -268,6 +270,8 @@ function startWatch(video) {
     letGo: (photo) => { photo.width = 0; photo.height = 0; }, // a canvas of a full photo is large, and a phone is slow to clear it away
     fits: (found) => { const m = M.placed(guide(), found, () => [128, 128, 128]); return !!m && (puzzle !== 'skewb' || M.comparable(m)) && (!plan || M.numbered(m).why !== 'other'); }, // enough corners in view, one colour on both parts of a Skewb, and on an added photo layers that can be those of the first; the colours do not matter for that
     search: (picture, n) => findFirst(picture, tasksFor({ puzzle, option, pose, plan }, n, aimed()), { good: (found) => sureEnough(found, puzzle) }),
+    advise: (found, picture) => wayToMove(found, picture, puzzle, aimed().circle),
+    needs: (way, picture) => needs(way, picture, aimed().circle),
     follower: () => { const line = followInBackground(); return { stop: line.stop, step: (picture, how) => line.step(picture, { puzzle, ...how }) }; },
     changed: (live) => { state.live = live; drawLive(); },
     async caught({ photo, state: caught }) {
@@ -460,16 +464,16 @@ const ring = (c, w, colour, more = '') => `<circle cx="${c.x}" cy="${c.y}" r="${
 function drawLive() {
   const svg = $('.guide'), video = $('video');
   if (!svg) return;
-  const { width: w, height: h } = svg.getBoundingClientRect(), c = circleIn(w, h - FOOT, EDGE), { mode, state: found, held } = state.live ?? { mode: 'look' };
+  const { width: w, height: h } = svg.getBoundingClientRect(), c = circleIn(w, h - FOOT, EDGE), { mode, way, state: found, held } = state.live ?? { mode: 'look' };
   if (mode === 'got') {
     const px = Math.max(w / video.videoWidth, h / video.videoHeight) * Math.max(video.videoWidth, video.videoHeight), all = 2 * Math.PI * c.r, part = `transform="rotate(-90 ${c.x} ${c.y})" stroke-linecap="round" stroke-dasharray="${all * held} ${all}"`;
     const m = M.setOption(M.newMarks(state.puzzle), found.option), seen = { ...m, gaps: m.gaps.map((_, i) => (found.gaps.includes(i) ? 'turned' : 'aligned')), pose: found.pose };
     svg.innerHTML = ring(c, 7, `${C.ink}88`) + ring(c, 4, '#ffffff88') + (held ? ring(c, 11, C.ink, part) + ring(c, 7, C.third, part) : '') + sketch(M.drawing(seen), (q) => [w / 2 + q.u * px, h / 2 + q.v * px], { id: 'g', tint: 0.32 });
     svg.dataset.at = '';
   } else {
-    const at = `${state.live ? 'busy' : 'still'} ${c.x} ${c.y} ${c.r}`, all = 2 * Math.PI * c.r, part = `stroke-linecap="round" stroke-dasharray="${all * 0.22} ${all}"`;
-    // While it searches a part goes round, in white: yellow is for holding still. Drawn once, so that it does not jump back when the words change.
-    if (svg.dataset.at !== at) svg.innerHTML = state.live ? `${ring(c, 7, `${C.ink}88`)}${ring(c, 4, '#ffffff88')}<g class="searching" style="transform-origin:${c.x}px ${c.y}px">${ring(c, 10, C.ink, part)}${ring(c, 6, '#fff', part)}</g>` : ring(c, 7, `${C.ink}88`) + ring(c, 4, '#fff');
+    const at = `${way ?? (state.live ? 'busy' : 'still')} ${c.x} ${c.y} ${c.r}`, all = 2 * Math.PI * c.r, part = `stroke-linecap="round" stroke-dasharray="${all * 0.22} ${all}"`;
+    // While it searches a part goes round, in white: yellow is for holding still. Drawn once, so that it does not jump back when the words change. It stops for an arrow: one thing moves at a time.
+    if (svg.dataset.at !== at) svg.innerHTML = way ? ring(c, 7, `${C.ink}88`) + ring(c, 4, '#ffffff88') + wayPicture(way, c) : state.live ? `${ring(c, 7, `${C.ink}88`)}${ring(c, 4, '#ffffff88')}<g class="searching" style="transform-origin:${c.x}px ${c.y}px">${ring(c, 10, C.ink, part)}${ring(c, 6, '#fff', part)}</g>` : ring(c, 7, `${C.ink}88`) + ring(c, 4, '#fff');
     svg.dataset.at = at;
   }
   const says = $('.seen'), take = $('[data-do=take]');

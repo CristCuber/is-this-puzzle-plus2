@@ -14,16 +14,16 @@ const FOUND = { sure: true, option: 0, gaps: [0], pose: { turns: [0.5, 0] } }, t
  * A made-up camera. fits: what else a found puzzle has to be. search(n): the answer of the n-th search; frame(n, now): the answer for the n-th picture, { fit, deg }, or null when the worker fell over;
  * past(at): the answer for a picture taken earlier, while the search ran; close(n): fit of the n-th picture to keep; every, takes: milliseconds for one picture and for one search. Runs until caught, or `until` milliseconds.
  */
-async function play({ puzzle = '333', fits, search = () => FOUND, frame = () => ({ fit: 0.3, deg: 30 }), close = () => 0.15, past = () => ({ state: turned(30), fit: 0.3 }), every = 100, takes = 1500, until = 60000, stopAt = Infinity }) {
-  let now = 0, over = false, order = 0; const timers = [], log = { modes: [], held: [], caught: [], seen: [], taken: [], gone: [], searches: 0, frames: 0, closes: 0, steps: [], stopped: 0, open: 0, after: 0 };
+async function play({ puzzle = '333', fits, advise, needs, search = () => FOUND, frame = () => ({ fit: 0.3, deg: 30 }), close = () => 0.15, past = () => ({ state: turned(30), fit: 0.3 }), every = 100, takes = 1500, until = 60000, stopAt = Infinity }) {
+  let now = 0, over = false, order = 0; const timers = [], log = { modes: [], ways: [], held: [], caught: [], seen: [], taken: [], gone: [], searches: 0, frames: 0, closes: 0, steps: [], stopped: 0, open: 0, after: 0 };
   const later = (f, ms) => { const job = { at: now + ms, f, n: order++ }; timers.push(job); return job; }, cancel = (job) => { const i = timers.indexOf(job); if (i >= 0) timers.splice(i, 1); }, pause = (ms) => new Promise((ok) => later(ok, ms));
   const w = watch({
-    puzzle, ...(fits && { fits }),
+    puzzle, ...(fits && { fits }), ...(advise && { advise }), ...(needs && { needs }),
     now: () => now, later, cancel,
     picture: () => ({ small: true, at: now }), still: () => { log.taken.push(`photo at ${now}`); return { picture: { small: true, at: now }, photo: `photo at ${now}` }; }, letGo: (photo) => log.gone.push(photo),
     search: () => { let ended = false; log.open++; const n = log.searches++; return { done: pause(takes).then(() => (ended ? new Promise(() => {}) : (log.open--, ended = true, search(n, now)))), stop: () => { if (!ended) { ended = true; log.open--; log.stopped++; } } }; },
     follower: () => { log.open++; let ended = false; return { step: async (seen, { close: near, wide, state }) => { log.steps.push({ state }); const old = seen.at < now; if (!near) log.seen.push({ at: seen.at, now, wide }); await pause(near ? 300 : every); if (old) return past(seen.at); if (near) return { state: turned(30.5), fit: close(log.closes++, now) }; const f = frame(log.frames++, now); return f && { state: f.state ?? turned(f.deg), fit: f.fit }; }, stop: () => { if (!ended) { ended = true; log.open--; } } }; },
-    changed: ({ mode, held }) => { if (over) log.after++; if (log.modes.at(-1)?.[0] !== mode) log.modes.push([mode, now]); if (mode === 'got') log.held.push(held); },
+    changed: ({ mode, held, way }) => { if (over) log.after++; if ((log.ways.at(-1)?.[0] ?? null) !== (way ?? null)) log.ways.push([way ?? null, now, mode]); if (log.modes.at(-1)?.[0] !== mode) log.modes.push([mode, now]); if (mode === 'got') log.held.push(held); },
     caught: (x) => { if (over) log.after++; log.caught.push({ ...x, at: now }); },
   });
   const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -147,6 +147,24 @@ test('FR-023: lines that nearly fit: keep this view; but not for ever, and not f
 });
 test('FR-023, FR-010: an answer that cannot be meant is not worth keeping the view for', async () => {
   let n = 0; const r = await play({ fits: () => n++ >= 2 }); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got']);
+});
+test('FR-026: a search that finds nothing says at once which way to move, when that is known', async () => {
+  const r = await play({ search: (n) => (n < 2 ? FAR : FOUND), advise: () => 'left', needs: () => true });
+  assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got'], 'already after the first search'); assert.deepEqual(r.ways.map((w) => w[0]), ['left', null]); assert.equal(r.ways[1][2], 'got', 'gone once it is caught');
+  assert.deepEqual((await play({ search: (n) => (n < 2 ? FAR : FOUND), advise: () => null })).ways, []);
+  assert.deepEqual((await play({ search: (n) => (n < 1 ? NEAR : FOUND), advise: () => 'left', needs: () => true })).ways, [], 'nearly there: the view is kept');
+});
+test('FR-026: found, but too small to be followed: the way to move is said then too, and not when it was only lost', async () => {
+  const lost = { search: () => SOFT, frame: () => ({ fit: 0.6, deg: 30 }), past: () => ({ state: turned(30), fit: 0.6 }), until: 12000 };
+  const r = await play({ ...lost, advise: (found) => { assert.equal(found, SOFT); return 'nearer'; } }); assert.equal(r.caught.length, 0); assert.equal(r.ways[0][0], 'nearer'); assert.equal(r.ways[0][2], 'none');
+  const s = await play({ ...lost, advise: () => null }); assert.deepEqual(s.ways, []); assert.deepEqual(s.modes.map((m) => m[0]), ['look']);
+  assert.deepEqual((await play({ ...lost, advise: () => 'nearer', needs: () => false })).ways, [], 'moved meanwhile');
+});
+test('FR-026: the advice ends when it was followed, also in the middle of a search, and is not given late', async () => {
+  const r = await play({ search: (n) => (n < 1 ? FAR : FOUND), advise: () => 'nearer', needs: (way, seen) => { assert.equal(way, 'nearer'); return seen.at < 2500; }, takes: 3000 });
+  assert.deepEqual(r.ways, [], 'moved while that search ran');
+  const s = await play({ search: (n) => (n < 1 ? FAR : FOUND), advise: () => 'nearer', needs: (way, seen) => seen.at < 4000, takes: 3000 });
+  assert.deepEqual(s.ways.map((w) => [w[0], w[2]]), [['nearer', 'none'], [null, 'look']]); assert.ok(s.ways[1][1] >= 4000 && s.ways[1][1] < 4900, `${s.ways[1][1]}`);
 });
 test('FR-023: what the camera says has its words, in both languages', () => {
   for (const s of [TEXT.th, TEXT.en]) for (const k of ['look', 'fill', 'near', 'which', 'none', 'help', 'got', 'hold']) assert.ok(s[`live.${k}`]?.trim(), k);

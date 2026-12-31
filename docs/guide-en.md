@@ -44,6 +44,7 @@ While it looks, a white line goes round the circle, and the words on the picture
 - **Checking, hold still:** (dark blue) the app is searching. Some puzzles take several seconds.
 - **Puzzle seen, keep this view:** (light blue) the lines nearly fit. A little longer often does it.
 - **Not clear, try another view:** (red) the app keeps looking. Try another view, or tap **Shoot it**. A puzzle with straight layers is never found.
+- **Move closer, Move back a little, Move the phone left / right / up / down:** (red) move the phone that way. The words go away once the puzzle is in place. They only appear when the app is fairly sure of the way.
 - **Found it, hold still:** (green) hold still until the yellow ring is full. The app takes the picture itself.
 
 If you already have a photo, tap **Choose photo**.
