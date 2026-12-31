@@ -8,10 +8,14 @@ import { aimedPose } from './view.js';
 
 export const HOLD = 700; // milliseconds: followed without a break (a whole second felt long on a phone)
 const NEAR = 0.3, AGAIN = 2, VAIN = 2; // fit of lines that nearly lie on the edges: on a phone the next search was sure 8 times out of 10; searches in a row to keep a view for; searches that are not clear before saying so
+export const STAY = 1500; // milliseconds a label stays at least, so that it can be read
+const ALIKE = 0.45, LEVEL = 0.2, HOLLOW = 0.3; // fit of lines that begin to look like the puzzle; and of a puzzle that seems to have every layer straight, a real Skewb fits worse
+const ASKS = ['none', 'flat']; // labels that ask for another view
 const SWING = 2, ENOUGH = 4, MISSES = 3; // degrees an angle may swing meanwhile; pictures it takes at least; bad pictures in a row until it is lost
 const LONG = 3000; // milliseconds to follow without keeping a picture, when there is the one from the search
 const TURNED = 8; // degrees: nobody turns a layer meanwhile, so an angle this far from the one that was found belongs to a wrong place
 const MEANWHILE = 400, KEEP = 8, THROUGH = 4; // milliseconds between pictures taken during a search; how many are kept, and how many are followed
+const DULL = 500; // milliseconds without a sharp picture before saying so: often the very next one is
 const PATIENT = 4, GRAIN = 0.32; // after so many blurred pictures the camera may just be grainy: a little worse will do
 const BREATH = 250, TROUBLE = 1000, WAIT = 60; // milliseconds between two searches, after one without an answer, and until the camera has a picture
 
@@ -56,6 +60,8 @@ export function agrees(found, before, puzzle) {
 }
 /** Not sure, but the lines nearly fit a puzzle with a layer off, so the same view is worth another search. */
 export const nearly = (found, puzzle) => !!found && found.cost < NEAR && bent(found, puzzle);
+/** The lines fit, but not a layer that is off. A puzzle that is off can look like that from one side (PROJECT_LOG), so it is never said that it is straight. */
+export const looksStraight = (found, puzzle) => !!found?.pose && found.cost < (puzzle === 'skewb' ? HOLLOW : LEVEL) && !bent(found, puzzle);
 
 /** The end of the list during which no angle swings too much. */
 function calm(list) {
@@ -73,31 +79,50 @@ function calm(list) {
  * puzzle: its name; picture(): what the camera sees now, small, or null; still(): the same with a full photo of that very moment, { picture, photo };
  * letGo(photo): that one is not needed; fits(found): whether it can be the puzzle that is meant, else the search goes on; search(picture, n): the n-th search, { done, stop } as in finder.js; follower(): { step(picture, { state, wide, close }), stop };
  * advise(found, picture): which way to move after a search that found nothing, or null; needs(way, picture): whether a later picture still asks for that, see hint.js;
- * changed({ mode: 'look', 'near' (keep this view), 'none' (not clear, try another) or 'got', way (with 'none', or null), state, held: 0 to 1 }): show it; caught({ photo, state }): the end.
+ * sees(picture): whether there is anything in it that is not background;
+ * otherView(before, now): whether the camera looks from somewhere else by now, and not only shook;
+ * changed({ mode: 'look', 'near' (keep this view), 'none' (not clear, try another) or 'got', says, way (with 'none', or null), state, held: 0 to 1 }): show it. says: the label, a way or one of
+ *   look (no picture yet), empty, something, like (begins to look like the puzzle), near, flat (no layer seen that is off), none, got, blurred; caught({ photo, state }): the end.
  * Returns { stop }. Nothing is called after it.
  */
-export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => true, advise = () => null, needs = () => true, search, follower, changed, caught, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = (id) => clearTimeout(id) }) {
+export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => true, advise = () => null, needs = () => true, sees = () => true, otherView = () => false, search, follower, changed, caught, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = (id) => clearTimeout(id) }) {
   let over = false, job = null, line = null, tries = 0, taking = null, turn = null; // turn: how the outline of a slash lies, to go on by hand
   let spare = null; // the photo a search runs on, as good as one taken by hand
   const waits = new Set(), pause = (ms) => new Promise((ok) => { const id = later(() => { waits.delete(id); ok(); }, ms); waits.add(id); });
   const drop = () => { if (spare) letGo(spare); spare = null; };
+  let shown = null, since = 0, due = null; // the label, since when, and the next one that waits for it
+  /** Shows it, or once the label before was there long enough to be read. What was caught or lost, and a way to move, does not wait. */
+  const tell = (live) => {
+    if (due !== null) { cancel(due); waits.delete(due); due = null; }
+    const wait = since + STAY - now(), quick = !shown || shown.says === 'look' || [live, shown].some((x) => x.mode === 'got' || x.way);
+    if (live.says !== shown?.says) { if (!quick && wait > 0) { due = later(() => { waits.delete(due); due = null; tell(live); }, wait); waits.add(due); return; } since = now(); }
+    shown = live; changed(live);
+  };
   const end = (photo, state) => { if (spare === photo) spare = null; stop(); caught({ photo, state }); };
   const stop = () => { over = true; drop(); taking?.stop(); job?.stop(); line?.stop(); waits.forEach(cancel); waits.clear(); };
 
   /** Takes a picture now and then until it is stopped: the hand moves on during a search. each(picture) is told of every one. stop() gives a few of them, evenly, up to the last. */
   function meanwhile(each) {
-    let list = [], every = MEANWHILE, id = null;
-    const wait = () => { id = later(() => { if (over) return; const seen = picture(); if (seen) { list.push(seen); each(seen); } if (list.length > KEEP) { list = list.filter((_, i) => i % 2); every *= 2; } wait(); }, every); };
+    let list = [], first = null, every = MEANWHILE, id = null;
+    const wait = () => { id = later(() => { if (over) return; const seen = picture(); if (seen) { first ??= seen; list.push(seen); each(seen); } if (list.length > KEEP) { list = list.filter((_, i) => i % 2); every *= 2; } wait(); }, every); };
     wait();
-    return { stop: () => { cancel(id); const n = Math.min(THROUGH, list.length); return Array.from({ length: n }, (_, i) => list[Math.round(((i + 1) * list.length) / n) - 1]); } };
+    return { first: () => first, stop: () => { cancel(id); const n = Math.min(THROUGH, list.length); return Array.from({ length: n }, (_, i) => list[Math.round(((i + 1) * list.length) / n) - 1]); } };
   }
   /** Searches until it is sure. lost: what the last search found when it could not be followed, { found, seen: the picture }. */
   async function look(lost) {
-    const say = (mode) => changed({ mode, way, state: null, held: 0 }); let near = 0, vain = 0, before = [], way = null;
+    let near = 0, like = 0, vain = 0, before = [], way = null, says = null, about = null; // about: a live picture of the view that the label is about; the photo of it can have other colours
+    const say = (what) => { says = what; tell({ mode: way ? 'none' : { near: 'near', like: 'near', none: 'none' }[what] ?? 'look', says: way ?? what, way, state: null, held: 0 }); };
+    const there = (seen) => (!seen ? 'look' : sees(seen) ? 'something' : 'empty');
     const ask = (found, seen, newest) => { const to = advise(found, seen); return to && (!newest || needs(to, newest)) ? to : null; }; // the hand may have moved on meanwhile
-    const moved = (seen) => { if (way && !needs(way, seen)) { way = null; vain = 0; say('look'); } };
-    if (lost) way = ask(lost.found, lost.seen, picture());
-    say(way ? 'none' : 'look');
+    const moved = (seen) => {
+      if (way) { if (!needs(way, seen)) { way = null; vain = 0; say(there(seen)); } return; }
+      const what = there(seen); // told by the colours alone, so what the lines said is not taken back for it
+      if (what === 'empty' ? ['look', 'something', 'none'].includes(says) : ['look', 'empty'].includes(says)) { vain = 0; say(what); }
+      else if (ASKS.includes(says) && otherView(about ??= seen, seen)) { near = like = vain = 0; say(what); } // it was done
+    };
+    const first = picture();
+    if (lost) way = ask(lost.found, lost.seen, first);
+    say(there(first));
     while (!over) {
       const kept = still();
       if (!kept) { await pause(WAIT); continue; }
@@ -105,13 +130,18 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
       const found = await job.done, past = taking.stop(); job = null;
       if (over) return null;
       const will = sureEnough(found, puzzle) || agrees(found, before, puzzle);
+      const flat = looksStraight(found, puzzle) && before.some((x) => looksStraight(x, puzzle));
       before = [...before, found].slice(-TWICE.back);
       if (will && fits(found)) { turn = found.turn ?? null; if (!found.sure) drop(); return { state: { option: found.option, gaps: found.gaps, pose: found.pose, ...(found.hollow && { hollow: true }) }, past, found, seen: kept.picture }; }
       drop();
-      const again = !will && nearly(found, puzzle) && fits(found) && ++near <= AGAIN; // what cannot be meant is no reason to keep the view
-      if (!again) vain++;
+      const alike = !will && !!found && found.cost < ALIKE && fits(found), close = alike && nearly(found, puzzle); // what cannot be meant is no reason to keep the view
+      if (close) near++; else if (alike) like++; else near = like = 0;
+      const again = close && near <= AGAIN, begins = alike && !close && like <= AGAIN;
+      const last = past.at(-1), left = !!last && otherView(taking.first(), last); // left: the answer is about a view that is gone
+      if (!again && !begins && !flat && !left) vain++;
       way = will || again ? null : ask(found, kept.picture, past.at(-1));
-      say(again ? 'near' : way || vain >= VAIN || near > AGAIN ? 'none' : 'look');
+      const newest = there(last ?? kept.picture), what = again ? 'near' : newest === 'empty' ? 'empty' : flat ? 'flat' : begins ? 'like' : alike || vain >= VAIN ? 'none' : newest; // lines that begin to fit are found on a chequered cloth as well
+      about = taking.first(); say(ASKS.includes(what) && left ? newest : what);
       await pause(found ? BREATH : TROUBLE);
     }
     return null;
@@ -119,7 +149,7 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
   /** Follows it, first through the pictures from the search, until it is lost, or until a picture was kept: then true. */
   async function hold({ state, past }) {
     const told = degrees(state), more = room(state), right = (f) => f.fit < LOST + more && degrees(f.state).every((a, i) => Math.abs(a - told[i]) < TURNED);
-    const began = now(); let list = [], missed = 0, blurred = 0, wide = true;
+    const began = now(); let list = [], missed = 0, blurred = 0, wide = true, dull = null; // dull: since when no picture was sharp
     line = follower();
     for (const seen of past) { const f = await line.step(seen, { state, wide }); if (over || !f) break; if (right(f)) state = f.state; }
     while (!over) {
@@ -133,13 +163,13 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
       missed = 0; wide = false; state = f.state;
       list = calm([...list, { at: now(), twists: degrees(state) }]);
       const held = Math.min(1, (list.at(-1).at - list[0].at) / HOLD, list.length / ENOUGH);
-      changed({ mode: 'got', way: null, state, held });
+      tell({ mode: 'got', says: dull !== null && now() - dull >= DULL ? 'blurred' : 'got', way: null, state, held });
       const kept = held === 1 ? still() : null;
       if (!kept) continue;
       const last = await line.step(kept.picture, { state, close: true });
       if (over) { letGo(kept.photo); return false; }
       if (last && last.fit < (blurred < PATIENT ? BLURRED : GRAIN) + more) { end(kept.photo, turn ? { ...last.state, turn: { ...turn, twist: Math.round(degrees(last.state)[0]) } } : last.state); return true; }
-      letGo(kept.photo); blurred++; wide = true;
+      letGo(kept.photo); blurred++; dull ??= now(); wide = true;
     }
     return false;
   }

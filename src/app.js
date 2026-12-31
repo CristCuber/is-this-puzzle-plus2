@@ -8,7 +8,7 @@ import { findFirst, findInBackground, followInBackground } from './finder.js';
 import { guideScreen, topicPage, turnPage } from './guide.js';
 import { dateText, firstLanguage, outcomesText, pairText, translate } from './i18n.js';
 import { labelSpots } from './labels.js';
-import { needs, wayToMove } from './hint.js';
+import { needs, otherView, spotByColour, wayToMove } from './hint.js';
 import { canCatch, sureEnough, tasksFor, watch } from './live.js';
 import * as M from './marks.js';
 import { canAdd, layerNames, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
@@ -81,10 +81,10 @@ const gapName = (g) => (M.slides(state.marks) ? t('side.slash') : t('layer.gap',
 const catches = () => !state.noCamera && canCatch(guide());
 /** Whether a person chose the side that is off on the camera, or there is only one. */
 const sideKnown = () => !catches() || M.sides(guide()).length === 1;
-const LIVE = { look: ['live.look', 'live.fill'], got: ['live.got', 'live.hold'], near: ['live.near', 'live.which'], none: ['live.none', 'live.help'] };
+const LIVE = { look: 'fill', empty: 'aim', something: 'whole', like: 'tilt', near: 'which', flat: 'side', none: 'help', got: 'hold', blurred: 'sharp' }; // what the label says, and the line that goes with it; see watch in live.js
 const liveMode = () => state.live?.mode ?? 'look';
-const liveText = () => (!state.live ? t('shoot.opening') : t(state.live.way ? `live.${state.live.way}` : LIVE[state.live.mode][0]));
-const liveNote = () => { const mode = liveMode(); return mode !== 'look' ? t(LIVE[mode][1]) : guide().puzzle === 'skewb' ? t('shoot.circle') : state.plan ? wantedNote() : t(LIVE.look[1]); };
+const liveText = () => (!state.live ? t('shoot.opening') : t(`live.${state.live.says}`));
+const liveNote = () => { const says = state.live?.says ?? 'look', early = ['look', 'empty', 'something'].includes(says); return early && state.plan ? wantedNote() : ['look', 'something'].includes(says) && guide().puzzle === 'skewb' ? t('shoot.circle') : t(`live.${LIVE[says] ?? 'help'}`); };
 const wantedNote = () => t('add.show', { pairs: state.plan.wanted.map(pairName).join(', ') });
 const againText = () => t(state.photo?.caught ? 'live.again' : 'layer.again');
 const shootNote = (m) => (M.slides(m) ? t('shoot.halves') : M.spins(m) ? t('shoot.circle') : state.plan ? wantedNote() : t('shoot.hint'));
@@ -272,6 +272,8 @@ function startWatch(video) {
     search: (picture, n) => findFirst(picture, tasksFor({ puzzle, option, pose, plan }, n, aimed()), { good: (found) => sureEnough(found, puzzle) }),
     advise: (found, picture) => wayToMove(found, picture, puzzle, aimed().circle),
     needs: (way, picture) => needs(way, picture, aimed().circle),
+    sees: (picture) => !!spotByColour(picture, aimed().circle),
+    otherView: (before, picture) => otherView(before, picture, aimed().circle),
     follower: () => { const line = followInBackground(); return { stop: line.stop, step: (picture, how) => line.step(picture, { puzzle, ...how }) }; },
     changed: (live) => { state.live = live; drawLive(); },
     async caught({ photo, state: caught }) {
@@ -464,7 +466,7 @@ const ring = (c, w, colour, more = '') => `<circle cx="${c.x}" cy="${c.y}" r="${
 function drawLive() {
   const svg = $('.guide'), video = $('video');
   if (!svg) return;
-  const { width: w, height: h } = svg.getBoundingClientRect(), c = circleIn(w, h - FOOT, EDGE), { mode, way, state: found, held } = state.live ?? { mode: 'look' };
+  const { width: w, height: h } = svg.getBoundingClientRect(), c = circleIn(w, h - FOOT, EDGE), { mode, way, says: said, state: found, held } = state.live ?? { mode: 'look' };
   if (mode === 'got') {
     const px = Math.max(w / video.videoWidth, h / video.videoHeight) * Math.max(video.videoWidth, video.videoHeight), all = 2 * Math.PI * c.r, part = `transform="rotate(-90 ${c.x} ${c.y})" stroke-linecap="round" stroke-dasharray="${all * held} ${all}"`;
     const m = M.setOption(M.newMarks(state.puzzle), found.option), seen = { ...m, gaps: m.gaps.map((_, i) => (found.gaps.includes(i) ? 'turned' : 'aligned')), pose: found.pose };
@@ -479,7 +481,7 @@ function drawLive() {
   const says = $('.seen'), take = $('[data-do=take]');
   says.dataset.mode = mode;
   if (says.textContent !== liveText()) { says.textContent = liveText(); $('.note').textContent = liveNote(); }
-  take.className = mode === 'none' ? 'main self' : 'side self';
+  take.className = mode === 'none' || said === 'flat' ? 'main self' : 'side self';
 }
 function drawGuide() {
   const svg = $('.guide');

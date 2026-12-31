@@ -1,7 +1,7 @@
 // Keeps the whole app on the phone, so that it opens with no connection. Photos never pass through here.
 // VERSION and FILES are filled in by `npm run stamp`: run it after every change in src/.
 // The phone notices a changed VERSION on a visit, saves the new files, and shows them the next time the app opens.
-const VERSION = 'aac709cb3486';
+const VERSION = '06547d531703';
 const FILES = ['app.js', 'back.js', 'camera.js', 'colour.js', 'compare.js', 'dial.js', 'edges.js', 'find-worker.js', 'find.js', 'finder.js', 'fit.js', 'fonts/k2d-latin-500.woff2', 'fonts/k2d-latin-600.woff2', 'fonts/k2d-latin-700.woff2', 'fonts/k2d-latin-800.woff2', 'fonts/k2d-thai-500.woff2', 'fonts/k2d-thai-600.woff2', 'fonts/k2d-thai-700.woff2', 'fonts/k2d-thai-800.woff2', 'guide.js', 'guide/aim.webp', 'guide/colour.webp', 'guide/dial.webp', 'guide/pick.webp', 'guide/points.webp', 'hint.js', 'i18n.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/tab-16.png', 'icons/tab-32.png', './', 'labels.js', 'live.js', 'manifest.webmanifest', 'marks.js', 'pose.js', 'pull.js', 'puzzles.js', 'renew.js', 'result.js', 'rules.js', 'second.js', 'sketch.js', 'slip.js', 'solve.js', 'start-picture.js', 'style.css', 'theme.js', 'track.js', 'vec.js', 'verdict.js', 'version.js', 'view.js', 'way.js'];
 // Other apps under the same address share this storage: touch only names that start with PRE.
 const PRE = 'is-this-plus2-', NAME = PRE + VERSION;

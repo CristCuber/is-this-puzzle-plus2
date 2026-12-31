@@ -31,7 +31,7 @@ test('no colour of the old theme is left', () => {
   for (const f of files) assert.doesNotMatch(read(f), f === 'theme.js' || f === 'style.css' ? /#(bfe8ea|0c2a32|dff1f2|59646b)|rgba?\(12[ ,]+42[ ,]+50/i : /#(bfe8ea|0c2a32|b3101a|dff1f2|59646b)/i, f);
 });
 test('FR-023: the words on the camera change colour with what they say', async () => {
-  const { COLOURS: C } = await theme(), css = read('style.css'), app = read('app.js'), modes = app.match(/const LIVE = \{(.*)\};/)[1].match(/\w+(?=: \[)/g), colour = (v) => (v === '#fff' ? '#ffffff' : C[v.match(/^var\(--([a-z]+)\)$/)[1]]);
+  const { COLOURS: C } = await theme(), css = read('style.css'), app = read('app.js'), modes = ['look', ...new Set([...css.matchAll(/\.seen\[data-mode=(\w+)\]/g)].map((m) => m[1]))], colour = (v) => (v === '#fff' ? '#ffffff' : C[v.match(/^var\(--([a-z]+)\)$/)[1]]);
   const plain = css.match(/\.sides p \{[^}]*background: ([^;]+); color: ([^;]+);/), of = (m) => (m === 'look' ? plain : css.match(new RegExp(`\\.seen\\[data-mode=${m}\\] \\{ background: ([^;]+); color: ([^;]+);`)));
   assert.deepEqual([...modes].sort(), ['got', 'look', 'near', 'none']);
   const all = modes.map((m) => { const r = of(m); assert.ok(r, `${m} has a colour`); return [m, colour(r[1]), colour(r[2])]; });

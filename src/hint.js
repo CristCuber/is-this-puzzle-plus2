@@ -57,6 +57,26 @@ export function spotByColour(picture, circle) {
   return best && spotAt((best.x0 - w / 2) / long, (best.x1 - w / 2) / long, (best.y0 - h / 2) / long, (best.y1 - h / 2) / long, circle);
 }
 
+const SHAKE = 3, ANOTHER = 8, APART = 60; // cells a hand may shake; change from there on, up to 6 in a hand at rest and 12 to 22 after walking on for two seconds; the most one cell counts
+/** How much what is in the circle differs in b from a, however it is shifted by a little, and not counting that all of it became lighter or of another tint. Infinity: the phone was turned. */
+export function change(a, b, circle) {
+  const p = cells(a), q = cells(b), long = Math.max(p.w, p.h), u = p.w / 2 + circle.u * long, v = p.h / 2 + circle.v * long, r = circle.r * long, inside = [];
+  if (p.w !== q.w || p.h !== q.h) return Infinity;
+  for (let y = Math.max(0, Math.ceil(v - r)); y <= Math.min(p.h - 1, v + r); y++) for (let x = Math.max(0, Math.ceil(u - r)); x <= Math.min(p.w - 1, u + r); x++) if (Math.hypot(x - u, y - v) <= r) inside.push([x, y, p.list[y * p.w + x]]);
+  let least = Infinity;
+  for (let dy = -SHAKE; dy <= SHAKE; dy++) for (let dx = -SHAKE; dx <= SHAKE; dx++) {
+    const pairs = [], all = [0, 0, 0];
+    for (const [x, y, c] of inside) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < q.w && Y < q.h) { const d = q.list[Y * q.w + X]; pairs.push([c, d]); for (let k = 0; k < 3; k++) all[k] += c[k] - d[k]; } }
+    if (!pairs.length) continue;
+    const [l, m, n] = all.map((s) => s / pairs.length); let sum = 0;
+    for (const [c, d] of pairs) sum += Math.min(APART, Math.hypot(c[0] - d[0] - l, c[1] - d[1] - m, c[2] - d[2] - n));
+    least = Math.min(least, sum / pairs.length);
+  }
+  return least;
+}
+/** Whether the camera looks from somewhere else in b than in a. */
+export const otherView = (a, b, circle) => change(a, b, circle) >= ANOTHER;
+
 /** How far each thing is from where it should be, as the way the phone has to go: to where the puzzle is. Only what is over 1, too far. */
 function tooFar({ x, y, size }) {
   return new Map([['nearer', (SMALL - size) / 0.2 + 1], ['back', (size - LARGE) / 0.2 + 1], [x < 0 ? 'left' : 'right', Math.abs(x) / BESIDE], [y < 0 ? 'up' : 'down', Math.abs(y) / BESIDE]].filter(([, much]) => much > 1));

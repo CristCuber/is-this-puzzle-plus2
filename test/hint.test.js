@@ -1,7 +1,7 @@
 // Which way to move when the live camera does not find the puzzle. Two guesses that know nothing of each other have to agree, else nothing is said.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WAYS, needs, spotByColour, sharedWay, spotOf, wayFrom, wayToMove } from '../src/hint.js';
+import { WAYS, needs, spotByColour, sharedWay, spotOf, wayFrom, wayToMove, otherView } from '../src/hint.js';
 import * as M from '../src/marks.js';
 import { TEXT } from '../src/i18n.js';
 import { aimedPose, circleIn, fromAim, fromGuide } from '../src/view.js';
@@ -51,4 +51,13 @@ test('FR-026: the advice goes away as soon as the person has followed it, not la
 test('FR-026: every way has its words in both languages, and they say what the phone does', () => {
   assert.deepEqual([...WAYS].sort(), ['back', 'down', 'left', 'nearer', 'right', 'up']);
   for (const s of [TEXT.th, TEXT.en]) { const all = WAYS.map((w) => s[`live.${w}`]); assert.ok(all.every((x) => x?.trim())); assert.equal(new Set(all).size, WAYS.length); }
+});
+test('FR-028: another view is told from a hand that shakes and from light that changes a little', async () => {
+  const { draw, poseOf } = await import('./draw.js'), { circleIn, fromAim } = await import('../src/view.js'), ring = fromAim(circleIn(390, 472, 26), { w: 390, h: 520 }, { w: 720, h: 960 });
+  for (const id of ['333', 'minx', 'skewb', 'sq1']) {
+    const pic = (more = {}) => draw(id, 0, [0], poseOf(id, 0, [0], { twists: [25], tilt: 3, lean: 3, size: 0.8, ...more })), a = pic(), other = (b) => otherView(a, b, ring);
+    assert.equal(other(a), false); assert.equal(other(pic({ right: 0.04 })), false, `${id}: shaking`); assert.equal(other(pic({ tilt: 5, lean: 5 })), false, `${id}: 2 degrees`);
+    for (const hand of [{ tilt: 5, lean: 1.5, size: 0.83, right: 0.02 }, { tilt: 1, lean: 5, size: 0.77, right: -0.03 }]) { const b = pic(hand), noise = (i) => ((i * 7919) % 25) - 12; b.data = Uint8ClampedArray.from(b.data, (v, i) => (i % 4 === 3 ? v : v * [0.9, 0.93, 0.97][i % 4] + noise(i))); assert.equal(other(b), false, `${id}: a hand at rest, a grainy camera and other light, all at once`); }
+    for (const more of [{ tilt: 35 }, { lean: 23 }, { size: 1 }, { right: 0.18 }]) assert.equal(other(pic(more)), true, `${id} ${JSON.stringify(more)}`);
+  }
 });

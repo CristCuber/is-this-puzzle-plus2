@@ -40,12 +40,16 @@ Tap **I understand, start**, then **Change puzzle** to pick the type. The app st
 2. The app looks for the puzzle by itself, which takes a few seconds. When it finds it, lines appear on the puzzle.
 3. Hold still until the yellow ring is full. The app takes the picture itself and goes on to the check.
 
-While it looks, a white line goes round the circle, and the words on the picture say what to do. Their colour changes with them:
-- **Checking, hold still:** (dark blue) the app is searching. Some puzzles take several seconds.
-- **Puzzle seen, keep this view:** (light blue) the lines nearly fit. A little longer often does it.
+While it looks, a white line goes round the circle, the label on the picture says what the app sees, and the line below the picture says what to do. The colour of the label changes with it:
+- **No puzzle in the circle yet:** (dark blue) the picture looks like background only. Aim so that the puzzle is in the middle.
+- **Something is there, checking it:** (dark blue) the app is searching. Some puzzles take several seconds.
+- **Starting to see the puzzle:** (light blue) the lines begin to fit. Hold still, or tilt to show the layer that is off.
+- **Almost there, keep this view:** (light blue) the lines nearly fit. A little longer often does it.
+- **No layer seen that is off:** (dark blue) from here the app sees no layer that is off. Try another side. This is not a result, and does not mean that there is no +2.
 - **Not clear, try another view:** (red) the app keeps looking. Try another view, or tap **Shoot it**. A puzzle with straight layers is never found.
 - **Move closer, Move back a little, Move the phone left / right / up / down:** (red) move the phone that way. The words go away once the puzzle is in place. They only appear when the app is fairly sure of the way.
 - **Found it, hold still:** (green) hold still until the yellow ring is full. The app takes the picture itself.
+- **Blurred, hold still a bit more:** (green) it is found, but the picture is not sharp enough yet. The app takes it once it is sharp.
 
 If you already have a photo, tap **Choose photo**.
 
