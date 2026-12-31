@@ -8,7 +8,7 @@ This app helps judges and Delegates measure how many degrees a puzzle's layers a
 
 **Open the app:** https://cristcuber.github.io/is-this-puzzle-plus2/
 
-Contents: [Before you start](#before-you-start) · [Measure in 6 steps](#measure-in-6-steps) · [Read the result](#read-the-result) · [Skewb and Square-1](#skewb-and-square-1) · [When some layers are hidden](#when-some-layers-are-hidden) · [Undo a slip](#undo-a-slip) · [Troubleshooting](#troubleshooting)
+Contents: [Before you start](#before-you-start) · [Measure in 5 steps](#measure-in-5-steps) · [Read the result](#read-the-result) · [Place the points yourself](#place-the-points-yourself) · [Skewb and Square-1](#skewb-and-square-1) · [When some layers are hidden](#when-some-layers-are-hidden) · [Undo a slip](#undo-a-slip) · [Troubleshooting](#troubleshooting)
 
 ## Before you start
 
@@ -22,7 +22,7 @@ Contents: [Before you start](#before-you-start) · [Measure in 6 steps](#measure
 
 Photos stay on your phone. The app does not send them anywhere, and does not keep them after you close it.
 
-## Measure in 6 steps
+## Measure in 5 steps
 
 ### 1. Choose the puzzle
 
@@ -43,33 +43,25 @@ If you already have a photo, tap **Choose photo**.
 
 <p><img src="images/en/camera.jpg" width="240" alt="Camera screen with the outline over a 3x3"></p>
 
-### 3. Say which layer is off
+### 3. Check the points the app placed
 
-Compare the layer numbers on the photo and choose one answer for each pair:
+The app takes a few seconds to find the corners, and longer on puzzles with many layers. If you do not want to wait, tap **Choose layer myself**.
 
-- **Off**: the pair you want to measure.
-- **Aligned**: you can see that the pair is aligned.
-- **Can’t see**: the pair is not clear in this photo.
+When the points are there, check two things:
 
-Then tap **Place points**. If the puzzle has only one gap to measure, the app may skip this step.
+1. **Points:** every point is on a real corner of the puzzle. Drag any that are off, and pinch to zoom.
+2. **Layers:** what the app calls Off or Aligned matches the real puzzle. If not, tap **Change layer** and [place the points yourself](#place-the-points-yourself).
 
-<p><img src="images/en/layer.jpg" width="240" alt="Choosing the layer that is off, with layers 1 to 3 numbered on the photo"></p>
+Then tap **Check colours** or **Measure**.
 
-### 4. Drag points onto the corners
-
-1. Drag each point onto a real corner of the puzzle. The magnifier shows what is under your finger.
-2. Round points belong to part 1, square points to part 2. Place at least 3 on each part.
-3. Drag slowly for fine steps, or pinch to zoom.
-4. The lower button shows how many are left. When there are enough, tap **Check colours** or **Measure**.
-
-The other points follow by themselves, so you do not need to place them all. Choose corners that are far apart and place them carefully: nothing affects the angle more.
+If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Megaminx and Skewb are always done by hand.
 
 <p>
-<img src="images/en/drag.jpg" width="240" alt="Dragging a point, with the magnifier at the top left">
-<img src="images/en/placed.jpg" width="240" alt="Enough points placed, the Check colours button is active">
+<img src="images/en/find.jpg" width="240" alt="The app is finding the corners, with a button to choose the layer yourself">
+<img src="images/en/check.jpg" width="240" alt="The app placed the points and says layers 1 and 2 are off, layers 2 and 3 aligned">
 </p>
 
-### 5. Check the colours
+### 4. Check the colours
 
 Look at the two circles on the photo. Both must be on sides of the **same colour**.
 
@@ -80,12 +72,12 @@ Look at the two circles on the photo. Both must be on sides of the **same colour
 
 <p><img src="images/en/colour.jpg" width="240" alt="Colour check with two circles on sides of the same colour"></p>
 
-### 6. See the result
+### 5. See the result
 
 The result shows the measured angle, its margin and what it means under the limit. Tap **Show points** to look back at what was measured.
 
 <p>
-<img src="images/en/result-ok.jpg" width="240" alt="Result: 34 degrees, within limit">
+<img src="images/en/result-ok.jpg" width="240" alt="Result: 26 degrees, within limit">
 <img src="images/en/points.jpg" width="240" alt="The points that were measured">
 </p>
 
@@ -121,9 +113,41 @@ The result shows the measured angle, its margin and what it means under the limi
 
 The limits and numbers are for the Regulations of 2 January 2027. They were read from the WCA's **draft** and have not yet been compared with the published version. Always follow the [official WCA Regulations](https://www.worldcubeassociation.org/regulations/). Clock is not supported.
 
+## Place the points yourself
+
+Do this when the app could not place the points, after you tap **Choose layer myself** or **Change layer**, and always for Megaminx. For Skewb, turn the outline first: see the [next section](#skewb-and-square-1).
+
+### Say which layer is off
+
+Compare the layer numbers on the photo and choose one answer for each pair:
+
+- **Off**: the pair you want to measure.
+- **Aligned**: you can see that the pair is aligned.
+- **Can’t see**: the pair is not clear in this photo.
+
+Then tap **Place points**. If the puzzle has only one gap to measure, the app may skip this screen.
+
+<p><img src="images/en/layer.jpg" width="240" alt="Choosing the layer that is off, with layers 1 to 3 numbered on the photo"></p>
+
+### Drag points onto the corners
+
+1. Drag each point onto a real corner of the puzzle. The magnifier shows what is under your finger.
+2. Round points belong to part 1, square points to part 2. Place at least 3 on each part.
+3. Drag slowly for fine steps, or pinch to zoom.
+4. The lower button shows how many are left. When there are enough, tap **Check colours** or **Measure**.
+
+The other points follow by themselves, so you do not need to place them all. Choose corners that are far apart and place them carefully: nothing affects the angle more.
+
+<p>
+<img src="images/en/drag.jpg" width="240" alt="Dragging a point, with the magnifier at the top left">
+<img src="images/en/placed.jpg" width="240" alt="Enough points placed, the Check colours button is active">
+</p>
+
+When enough points are placed, go on with [checking the colours](#4-check-the-colours).
+
 ## Skewb and Square-1
 
-Skewb and the Square-1 slash have one more step before placing points: turning the outline. The camera shows a circle instead of an outline. Fill it with the puzzle and take the photo.
+For Skewb and the Square-1 slash, the camera shows a circle instead of an outline. Fill it with the puzzle and take the photo. When you place the points yourself, there is one more step first: turning the outline.
 
 **Skewb**
 1. Take a photo with one colour seen on both parts.
@@ -132,10 +156,11 @@ Skewb and the Square-1 slash have one more step before placing points: turning t
 4. When it is close, tap **Place points**.
 
 **Square-1 slash**
-1. On the camera, tap the arrows until it says **Slash /**. For the top or bottom layer, use **Top or bottom layer** and follow the 6 normal steps.
-2. Swipe to turn the outline, then move the **How far twisted** slider until it is twisted like the puzzle.
-3. If the slash is on the wrong side, tap **Flip outline**.
-4. When it is close, tap **Place points**.
+1. On the camera, tap the arrows until it says **Slash /**. For the top or bottom layer, use **Top or bottom layer** and follow the 5 normal steps.
+2. Take the photo. If the app places the points, check them as in step 3. If not, turn the outline yourself as below.
+3. Swipe to turn the outline, then move the **How far twisted** slider until it is twisted like the puzzle.
+4. If the slash is on the wrong side, tap **Flip outline**.
+5. When it is close, tap **Place points**.
 
 <p>
 <img src="images/en/skewb.jpg" width="240" alt="Turning the outline for a Skewb">
@@ -144,7 +169,7 @@ Skewb and the Square-1 slash have one more step before placing points: turning t
 
 ## When some layers are hidden
 
-1. In step 3, choose **Can’t see** for the pair that is not clear, and measure the pair you can see first.
+1. On the **Which layer is off?** screen (tap **Choose layer myself**, or **Change layer** if the app already placed the points), choose **Can’t see** for the pair that is not clear, and measure the pair you can see first.
 2. If the result says **Not all seen**, tap **Add a photo**. The app tells you which pair to show.
 3. Walk around and take another photo without touching the puzzle.
 4. The layer numbers must match the first photo. If they are the other way round, tap **Swap layer numbers**.
@@ -167,6 +192,7 @@ The app combines all photos into one result.
 | Problem | What to do |
 |---|---|
 | The camera does not open | Allow the camera for this site in your browser settings and close other apps that use it, or tap **Choose photo** |
+| The app could not place points on this photo | Place them yourself, or tap **Retake**: choose the side that matches the turned layer, bring the puzzle close to the outline and keep all of it in the picture |
 | "The points do not fit the shape of the puzzle" | Check the red point first. If none is red, zoom in and check them all, and check that you chose the right layer |
 | Points end up on the wrong corners | Tap **Change layer** or **Turn outline**, bring the outline close to the puzzle, then place them again |
 | Always Unclear | The angle may really be close to the limit. Try another angle and place the points more carefully. If it stays the same, check the real puzzle |

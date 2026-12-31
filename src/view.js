@@ -40,10 +40,22 @@ export function dragStep(v, dx, dy, ms) {
   return [(dx * gain) / v.scale, (dy * gain) / v.scale];
 }
 
+const guideSize = (w, h, edge, foot) => Math.min(w * 0.86, h - 2 * edge - foot - 16) / 0.48; // an outline is at most 0.48 across
 /** Where to draw the outline on the camera: point of the outline -> screen, clear of the slanted edges above and below, and of what stands at the foot. */
 export function guideAt(w, h, edge, foot = 0) {
-  const k = Math.min(w * 0.86, h - 2 * edge - foot - 16) / 0.48; // an outline is at most 0.48 across
+  const k = guideSize(w, h, edge, foot);
   return (q) => [w / 2 + q.u * k, (h - foot) / 2 + q.v * k];
+}
+
+/** Where that outline lands on the photo: k times as large and v lower. The camera picture covers its box. */
+export function fromGuide(box, picture, edge, foot) {
+  const px = Math.max(box.w / picture.w, box.h / picture.h) * Math.max(picture.w, picture.h);
+  return { k: guideSize(box.w, box.h, edge, foot) / px, v: -foot / 2 / px };
+}
+/** The puzzle nearer or farther, so that its outline is where it was aimed. The lens stays the same. */
+export function aimedPose(pose, { k, v }) {
+  const z = pose.t[2] / k;
+  return { ...pose, t: [pose.t[0], pose.t[1] + (v * z) / pose.f, z] };
 }
 
 // ---- an outline that stays put on the screen, with the photo moving under it. box: its circle there, { x, y, r }; place: that circle on the photo, { u, v, r }

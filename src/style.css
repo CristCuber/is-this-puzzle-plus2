@@ -108,6 +108,15 @@ h1:focus { outline: none; box-shadow: none; }
 .choices button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 22px; background: none; font-size: 15px; font-weight: 600; }
 .choices button[aria-pressed=true] { background: var(--ink); color: #fff; }
 
+/* the app looks for the corners, and what it found */
+.busy { height: 8px; margin-top: 16px; border-radius: 4px; background: #dff1f2; overflow: hidden; }
+.busy i { display: block; width: 38%; height: 100%; border-radius: 4px; background: var(--ink); animation: busy 1.4s ease-in-out infinite alternate; }
+@keyframes busy { to { transform: translateX(163%); } }
+@media (prefers-reduced-motion: reduce) { .busy i { width: 100%; animation: busy-still 1.4s ease-in-out infinite alternate; } @keyframes busy-still { to { opacity: .35; } } }
+.found { list-style: none; margin: 8px 0 0; padding: 0; }
+.found .is { min-width: 84px; padding: 5px 16px; border-radius: 20px; background: #dff1f2; text-align: center; font-size: 15px; font-weight: 700; }
+.found .turned { background: var(--ink); color: #fff; }
+
 .counts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; }
 .counts span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 7px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; }
 .counts .p1::before { border-radius: 0; background: var(--aqua); }

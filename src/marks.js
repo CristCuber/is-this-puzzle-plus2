@@ -20,7 +20,8 @@ export const axis = (m) => axisOf(m.puzzle, axisId(m));
 export const cuts = (m) => m.gaps.flatMap((g, i) => (g === 'aligned' ? [] : [i]));
 /** Parts next to a turned gap: the ones to mark. */
 const parts = (m) => { const c = cuts(m); return [...new Set(c.flatMap((g, i) => (m.gaps[g] === 'turned' ? [i, i + 1] : [])))]; };
-const fresh = (m) => { const o = axisOptions(m.puzzle)[m.option]; return { ...m, pins: [], pose: slides(m) ? turnedPose(slashStand(m.twist, m.end), m) : spins(m) ? turnedPose(o, { ...m, twist: TURNED * m.hand }) : startPose(m.puzzle, o, cuts(m), turnedGaps(m)) }; };
+// The points of the app itself (auto) go too: from here on a person places them.
+const fresh = ({ auto: _, ...m }) => { const o = axisOptions(m.puzzle)[m.option]; return { ...m, pins: [], pose: slides(m) ? turnedPose(slashStand(m.twist, m.end), m) : spins(m) ? turnedPose(o, { ...m, twist: TURNED * m.hand }) : startPose(m.puzzle, o, cuts(m), turnedGaps(m)) }; };
 
 const isSlash = (puzzle, option) => axisOf(puzzle, axisOptions(puzzle)[option].axis).kind === 'slash';
 /** A Square-1 on the side of its slash: how far it is twisted is set by hand too. */
@@ -126,14 +127,16 @@ export function layerOutlines(m) {
   return withSeams(m.puzzle, axisId(m), all, { ...m.pose, turns }).map(({ block, ...f }) => ({ ...f, layer: block, turned: Math.abs(turns[block] - still) > 1e-9 }));
 }
 export function layerLabels(m) {
-  const n = m.gaps.length, { near } = axisOptions(m.puzzle)[m.option], ends = [axis(m).dir, axis(m).dir.map((x) => -x)], best = new Map();
+  const ends = [axis(m).dir, axis(m).dir.map((x) => -x)], best = new Map();
   for (const f of layerOutlines(m)) {
     if (f.face === null) continue;
     const end = ends.some((d) => len(sub(PUZZLES[m.puzzle].faces[f.face].n, d)) < 1e-6), size = area(f.points) * (end ? 1e-3 : 1);
     if (size > (best.get(f.layer)?.size ?? 0)) best.set(f.layer, { size, u: avg(f.points, 'u'), v: avg(f.points, 'v') });
   }
-  return [...best].map(([layer, { u, v }]) => ({ n: near !== m.flip ? layer + 1 : n + 1 - layer, u, v }));
+  return [...best].map(([layer, { u, v }]) => ({ n: layerNumber(m, layer), u, v }));
 }
+/** Layers are counted from the side seen in the first photo. */
+export const layerNumber = (m, layer) => (axisOptions(m.puzzle)[m.option].near !== m.flip ? layer + 1 : m.gaps.length + 1 - layer);
 const avg = (list, k) => list.reduce((s, q) => s + q[k], 0) / list.length;
 
 export const needsColours = (m) => axis(m).step !== null;
@@ -193,6 +196,47 @@ export function propose(m, gap, sample) {
     if (!best || off < best.off) best = { off, m: now };
   }
   return best.m;
+}
+const NO_PAIR = 25; // colours further apart than this are two sides, so a match that is out of view is likelier
+/** Like propose, but with every side in view on both parts: nobody has checked these points yet, and one side can be mostly glare. */
+function proposeAll(m, gap, sample) {
+  const above = cuts(m).indexOf(gap), GRID = 12, FEW = 5;
+  const paint = (all, order, f) => {
+    const nearer = all.filter((g) => order.indexOf(g.block) > order.indexOf(f.block)), us = f.points.map((q) => q.u), vs = f.points.map((q) => q.v), [l, r, t, b] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)], list = [];
+    for (let i = 1; i < GRID; i++) for (let j = 1; j < GRID; j++) { const u = l + ((r - l) * i) / GRID, v = t + ((b - t) * j) / GRID; if (inside(f.points, u, v, 0.003) && !nearer.some((g) => inside(g.points, u, v, -0.002))) list.push(sample(u, v)); }
+    return list.length >= FEW ? { colour: median(list), n: list.length } : null;
+  };
+  let best = null, now = m;
+  for (let i = 0; i < Math.round(360 / axis(m).step); i++, now = rematch(now, gap)) {
+    const all = outline(now), order = [...new Set(all.map((f) => f.block))];
+    let sum = 0, n = 0;
+    for (const f of all) {
+      const g = f.block === above && f.face !== null && all.find((x) => x.block === above + 1 && x.face === f.face), a = g && paint(all, order, f), b = g && paint(all, order, g);
+      if (a && b) { const weight = Math.min(a.n, b.n); sum += weight * colourDistance(a.colour, b.colour); n += weight; }
+    }
+    const apart = now.pose.turns[above] - now.pose.turns[above + 1], off = (n ? sum / n : NO_PAIR) + Math.abs(Math.atan2(Math.sin(apart), Math.cos(apart))) / 2; // between equals, the smaller turn
+    if (!best || off < best.off) best = { off, m: now };
+  }
+  return best.m;
+}
+
+/**
+ * Marks from corners the app found by itself (see find.js), for a person to check; null when a part shows too few corners.
+ * A layer that hardly shows stays "hidden". turn: how the outline of a slash lies, to go on by hand.
+ */
+export function placed(m, { gaps, pose, turn }, sample) {
+  const id = axisId(m), size = (pose.t[2] / startPose(m.puzzle, axisOptions(m.puzzle)[m.option], gaps).t[2]) ** 2; // areas as on the outline the app starts with
+  const turnsFor = (cut) => [0, ...cut.map((g) => g + 1)].map((layer) => pose.turns[gaps.filter((g) => g < layer).length]);
+  const inView = (gap) => {
+    const cut = [...gaps, gap].sort((a, b) => a - b), k = cut.indexOf(gap), faces = outlines(m.puzzle, id, cut, { ...pose, turns: turnsFor(cut) });
+    return (k === 0 ? [0] : k === cut.length - 1 ? [cut.length] : [k, k + 1]).every((b) => size * faces.reduce((n, f) => n + (f.block === b && f.face !== null ? area(f.points) : 0), 0) >= ENOUGH_SEEN);
+  };
+  const states = m.gaps.map((_, g) => (gaps.includes(g) ? 'turned' : inView(g) ? 'aligned' : 'hidden'));
+  let now = { ...m, ...turn, gaps: states, auto: true, pins: [] };
+  now = { ...now, pose: { ...pose, turns: turnsFor(cuts(now)) } };
+  now = { ...now, pins: handles(now).map(({ block, id: corner, u, v }) => ({ block, id: corner, u, v })) };
+  if (!progress(now).ready) return null;
+  return needsColours(now) ? gaps.reduce((x, gap) => proposeAll(x, gap, sample), now) : now;
 }
 export function faceAt(m, u, v) {
   const hit = outline(m).filter((f) => inside(f.points, u, v)).at(-1);
