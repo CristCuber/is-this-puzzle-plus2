@@ -13,7 +13,7 @@ export const GUIDE = {
   th: {
     steps: { title: 'วัด 5 ขั้น', pages: [
       ['เลือก puzzle', 'แอปจำชนิดที่วัดล่าสุดไว้ กด [shoot.change] ถ้าเป็นชนิดอื่น'],
-      ['ถ่ายให้ใกล้เส้นร่าง', 'กดลูกศรจนเส้นร่างบิดชั้นเดียวกับลูกจริง แล้วเดินหามุมถ่ายโดยไม่แตะลูก ไม่ต้องทับกันพอดี'],
+      ['ให้ลูกพอดีวง', 'มองเฉียงให้เห็นชั้นที่เบี้ยว โดยไม่แตะลูก เมื่อเส้นเกาะลูกแล้ว ถือนิ่งจนวงเต็ม แอปจะค้างภาพเอง ถ้าแอปหาไม่เจอ กด [live.self]'],
       ['ตรวจจุดที่แอปวางให้', 'ทุกจุดต้องอยู่บนมุมจริงของลูก ลากจุดที่ไม่ตรงได้ และดูว่าชั้นที่แอปบอกว่า [layer.turned] เหมือนกับลูกจริง'],
       ['ตรวจสี', 'วง A กับ B บนลูกต้องอยู่บนสีเดียวกัน และตรงกับชื่อสีด้านล่าง ถ้าไม่ใช่ กด [check.wrong] ถ้าถูกแล้ว กด [colour.right]'],
       ['ดูผล', 'เข็มชี้มุมที่วัดได้ ฟ้าอ่อนคือไม่เกินเกณฑ์ ส้มคือเกินเกณฑ์'],
@@ -23,15 +23,15 @@ export const GUIDE = {
       unsure: 'ใกล้เกณฑ์เกินกว่าจะบอกได้ ถ่ายเพิ่มจากอีกมุม หรือดูจากลูกจริง', unseen: 'ยังมีคู่ที่มองไม่เห็น กด [result.more]', other: 'Megaminx มีอีกด้านที่บิดอยู่ ดูด้านนั้นจากลูกจริง',
     }, note: '± คือช่วงที่มุมจริงอาจต่างจากที่วัดได้ อย่างน้อย 3°', judge: 'กรรมการเป็นผู้ตัดสินทุกครั้ง' },
     limits: { title: 'เกณฑ์ของแต่ละ puzzle', cubes: '2x2 ถึง 7x7', ud: 'Square-1 ชั้นบน/ล่าง', slash: 'Square-1 แนว /', note: 'กฎฉบับ {date} อ่านจากฉบับร่าง ยังไม่ได้เทียบกับฉบับจริง ให้ยึดกฎทางการของ WCA' },
-    place: { title: 'แอปวางจุดให้ไม่ได้', intro: 'วางเองต่อได้เลย หรือกด [layer.again] ให้ลูกใกล้เส้นร่างและอยู่ในภาพทั้งลูก', list: [
+    place: { title: 'แอปวางจุดให้ไม่ได้', intro: 'วางเองต่อได้เลย หรือถ่ายใหม่ ให้ลูกพอดีวงและอยู่ในภาพทั้งลูก', list: [
       'เทียบเลขชั้นบนภาพ เลือก [layer.turned] ให้คู่ที่จะวัด [layer.aligned] ให้คู่ที่ตรง แล้วกด [layer.next]',
       'ลากจุดไปบนมุมจริงของลูก จุดกลมเป็นของส่วนที่ 1 จุดเหลี่ยมเป็นของส่วนที่ 2',
       'วางส่วนละประมาณ 4 จุด ปุ่มล่างบอกว่าเหลือกี่จุด เลือกมุมที่อยู่ห่างกัน กางสองนิ้วเพื่อซูมให้วางตรง',
       'กด [mark.next] หรือ [mark.measure]',
     ] },
-    turn: { title: 'Skewb และ Square-1', intro: 'ตอนถ่ายจะเห็นวงกลมแทนเส้นร่าง ให้ลูกพอดีวง ถ้าต้องวางจุดเอง ให้หมุนเส้นร่างก่อน', parts: [
+    turn: { title: 'Skewb และ Square-1', intro: 'กล้องไม่จับ Skewb ให้เอง ให้ลูกพอดีวงแล้วกด [shoot.take] ส่วน Square-1 ที่บิดทั้งสองแนว ให้กด [live.self] ถ้าต้องวางจุดเอง ให้หมุนเส้นร่างก่อน', parts: [
       ['Skewb', ['ถ่ายให้เห็นสีเดียวกันบนทั้งสองส่วน', 'ปัดซ้ายหรือขวาเพื่อหมุนเส้นร่างให้ใกล้ลูก', 'ถ้าไม่มีมุมไหนตรง สลับ [turn.left] กับ [turn.right]', 'กด [layer.next]']],
-      ['Square-1 แนว /', ['ที่หน้ากล้อง กดลูกศรจนขึ้นว่า [side.slash]', 'หลังถ่าย ปัดเพื่อหมุน แล้วเลื่อนแถบให้บิดเท่าลูก', 'ถ้ารอยตัดอยู่คนละฝั่ง กด [turn.over]', 'กด [layer.next]']],
+      ['Square-1 แนว /', ['ที่หน้า [layer.title] กดลูกศรจนขึ้นว่า [side.slash] แล้วกด [layer.next]', 'ปัดเพื่อหมุน แล้วเลื่อนแถบให้บิดเท่าลูก', 'ถ้ารอยตัดอยู่คนละฝั่ง กด [turn.over]', 'กด [layer.next]']],
     ] },
     hidden: { title: 'มองไม่เห็นบางชั้น', list: [
       'ในหน้าเลือกชั้น เลือก [layer.hidden] ให้คู่ที่เห็นไม่ชัด แล้ววัดคู่ที่เห็นก่อน',
@@ -46,6 +46,7 @@ export const GUIDE = {
       ['ปุ่มล่างจางลงแวบหนึ่ง', 'เป็นเรื่องปกติ แอปพักปุ่มสั้น ๆ หลังเปลี่ยนหน้า กันการแตะซ้ำ'],
     ] },
     trouble: { title: 'ปัญหาที่พบบ่อย', answers: [
+      ['ขึ้นว่ายังหาไม่เจอ', 'ถ้าทุกชั้นตรง แอปจะไม่จับ ถ้ามีชั้นที่เบี้ยว ให้ลูกพอดีวง มองเฉียงจากอีกมุมในที่แสงพอ หรือกด [live.self]'],
       ['กล้องไม่เปิด', 'อนุญาตให้เว็บนี้ใช้กล้องในการตั้งค่าเบราว์เซอร์ และปิดแอปอื่นที่ใช้กล้อง หรือกด [shoot.choose]'],
       ['ขึ้นว่าจุดไม่เข้ากับรูปทรงของลูก', 'ตรวจจุดสีแดงก่อน ถ้าไม่มี ให้ซูมดูทุกจุด และดูว่าเลือกชั้นที่เบี้ยวถูกไหม'],
       ['จุดไปอยู่ผิดมุม', 'กด [mark.layer] หรือ [mark.turn] ให้เส้นร่างใกล้ลูกก่อน แล้ววางใหม่'],
@@ -58,7 +59,7 @@ export const GUIDE = {
   en: {
     steps: { title: 'Measure in 5 steps', pages: [
       ['Choose the puzzle', 'The app remembers the last one you measured. Tap [shoot.change] for another type.'],
-      ['Shoot close to the outline', 'Tap the arrows until the outline is turned like the puzzle. Move around it without touching it. A rough match is enough.'],
+      ['Fill the circle', 'Look from a slant at the layer that is off, without touching the puzzle. When lines appear on it, hold still until the ring is full. The app takes the picture itself. If it finds nothing, tap [live.self].'],
       ['Check the points', 'Every point must be on a real corner. Drag any that are off, and check that the app says [layer.turned] for the right layer.'],
       ['Check the colours', 'Circles A and B on the puzzle must be on one colour, the one named below. If not, tap [check.wrong]. If all is right, tap [colour.right].'],
       ['See the result', 'The needle shows the measured angle. Light blue is within the limit, orange is over it.'],
@@ -68,15 +69,15 @@ export const GUIDE = {
       unsure: 'Too close to the limit to say. Add a photo from another angle, or check the real puzzle', unseen: 'A pair has not been seen yet. Tap [result.more]', other: 'Another side of a Megaminx is off. Check it on the real puzzle',
     }, note: '± is how far the real angle may be from the measured one, at least 3°', judge: 'The judge always decides' },
     limits: { title: 'Limits for each puzzle', cubes: '2x2 to 7x7', ud: 'Square-1, top or bottom', slash: 'Square-1, slash\u00a0/', note: 'Regulations of {date}, read from the draft and not yet compared with the published version. Follow the official WCA Regulations.' },
-    place: { title: 'The app placed no points', intro: 'Place them yourself, or tap [layer.again] and keep the whole puzzle in the picture, close to the outline.', list: [
+    place: { title: 'The app placed no points', intro: 'Place them yourself, or take a new photo with the whole puzzle in the picture, filling the circle.', list: [
       'Compare the layer numbers on the photo. Choose [layer.turned] for the pair to measure and [layer.aligned] for a straight one, then tap [layer.next].',
       'Drag points onto real corners of the puzzle. Round points belong to part 1, square points to part 2.',
       'Place about 4 on each part, on corners far apart. The lower button counts how many are left. Pinch to zoom and place them exactly.',
       'Tap [mark.next] or [mark.measure].',
     ] },
-    turn: { title: 'Skewb and Square-1', intro: 'The camera shows a circle instead of an outline. Fill it with the puzzle. If you place the points yourself, turn the outline first.', parts: [
+    turn: { title: 'Skewb and Square-1', intro: 'The camera does not catch a Skewb by itself: fill the circle and tap [shoot.take]. For a Square-1 that is off both ways, tap [live.self]. If you place the points yourself, turn the outline first.', parts: [
       ['Skewb', ['Take a photo with one colour seen on both parts.', 'Swipe left or right until the outline is close to the puzzle.', 'If no angle fits, switch between [turn.left] and [turn.right].', 'Tap [layer.next].']],
-      ['Square-1, slash\u00a0/', ['On the camera, tap the arrows until it says [side.slash].', 'After the photo, swipe to turn, then move the slider until it is twisted like the puzzle.', 'If the slash is on the wrong side, tap [turn.over].', 'Tap [layer.next].']],
+      ['Square-1, slash\u00a0/', ['On the screen [layer.title], tap the arrows until it says [side.slash], then [layer.next].', 'Swipe to turn, then move the slider until it is twisted like the puzzle.', 'If the slash is on the wrong side, tap [turn.over].', 'Tap [layer.next].']],
     ] },
     hidden: { title: 'Some layers are hidden', list: [
       'When choosing the layer, tap [layer.hidden] for the pair that is not clear. Measure the pair you can see first.',
@@ -91,6 +92,7 @@ export const GUIDE = {
       ['The lower buttons fade for a moment', 'This is normal. They rest briefly after each screen change, so that a double tap does nothing.'],
     ] },
     trouble: { title: 'Common problems', answers: [
+      ['It says “Not found yet”', 'A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap [live.self].'],
       ['The camera does not open', 'Allow the camera for this site in your browser settings and close other apps that use it, or tap [shoot.choose].'],
       ['The points do not fit the shape of the puzzle', 'Check the red point first. If none is red, zoom in on them all, and check that you chose the right layer.'],
       ['Points are on the wrong corners', 'Tap [mark.layer] or [mark.turn], bring the outline close to the puzzle, then place them again.'],
@@ -116,7 +118,7 @@ const BODY = {
   result: (g, lang) => `<ul class="means">${RESULTS.map(([k, look]) => `<li class="${look}"><b>${translate(lang, `result.${k}`)}</b><span>${say(lang, g.means[k])}</span></li>`).join('')}</ul><p>${g.note}</p><p><strong>${g.judge}</strong></p>`,
   limits: (g, lang) => `<ul class="limits">${LIMIT_ROWS.map(([ids, kind]) => { const { limit, rule } = limitFor(ids[0], kind); return `<li><b>${limit}°</b><span>${kind ? g[kind] : ids[0] in NAMES ? ids.map((id) => NAMES[id]).join(', ') : g.cubes}</span><small>${rule}</small></li>`; }).join('')}</ul><p class="warn">${g.note.replace('{date}', dateText(lang, RULES.date))}</p>`,
   place: (g, lang) => `<p>${say(lang, g.intro)}</p>${numbered(lang, g.list)}`,
-  turn: (g, lang) => `<p>${g.intro}</p>${g.parts.map(([name, list]) => `<h2>${name}</h2>${numbered(lang, list)}`).join('')}`,
+  turn: (g, lang) => `<p>${say(lang, g.intro)}</p>${g.parts.map(([name, list]) => `<h2>${name}</h2>${numbered(lang, list)}`).join('')}`,
   hidden: (g, lang) => `${numbered(lang, g.list)}<p>${g.outro}</p>`,
   slip: (g, lang) => g.answers.map(([q, a]) => `<h2>${say(lang, q)}</h2><p>${say(lang, a)}</p>`).join(''),
 };

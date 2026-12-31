@@ -1,0 +1,128 @@
+// Catching the puzzle from the live camera: search, follow, keep one still picture. Time and workers are played here.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GIVE_UP, HOLD, canCatch, sureEnough, tasksFor, watch } from '../src/live.js';
+import * as M from '../src/marks.js';
+import { axisOptions } from '../src/pose.js';
+import { followInBackground } from '../src/finder.js';
+import { TEXT } from '../src/i18n.js';
+
+const SLASH = axisOptions('sq1').findIndex((o) => o.axis.startsWith('slash'));
+const FOUND = { sure: true, option: 0, gaps: [0], pose: { turns: [0.5, 0] } }, turned = (deg) => ({ option: 0, gaps: [0], pose: { turns: [(deg * Math.PI) / 180, 0] } });
+/**
+ * A made-up camera. search(n): the answer of the n-th search; frame(n, now): the answer for the n-th picture, { fit, deg }, or null when the worker fell over;
+ * close(n): fit of the n-th picture to keep; every, takes: milliseconds for one picture and for one search. Runs until caught, or `until` milliseconds.
+ */
+async function play({ search = () => FOUND, frame = () => ({ fit: 0.3, deg: 30 }), close = () => 0.15, every = 100, takes = 1500, until = 60000, stopAt = Infinity }) {
+  let now = 0, over = false, order = 0; const timers = [], log = { modes: [], held: [], caught: [], searches: 0, frames: 0, closes: 0, stopped: 0, open: 0, after: 0 };
+  const later = (f, ms) => { const job = { at: now + ms, f, n: order++ }; timers.push(job); return job; }, cancel = (job) => { const i = timers.indexOf(job); if (i >= 0) timers.splice(i, 1); }, pause = (ms) => new Promise((ok) => later(ok, ms));
+  const w = watch({
+    puzzle: '333',
+    now: () => now, later, cancel,
+    picture: () => ({ small: true }), still: () => ({ picture: { small: true }, photo: `photo at ${now}` }),
+    search: () => { let ended = false; log.open++; const n = log.searches++; return { done: pause(takes).then(() => (ended ? new Promise(() => {}) : (log.open--, ended = true, search(n, now)))), stop: () => { if (!ended) { ended = true; log.open--; log.stopped++; } } }; },
+    follower: () => { log.open++; let ended = false; return { step: async (_, { close: near }) => { await pause(near ? 300 : every); if (near) return { state: turned(30.5), fit: close(log.closes++, now) }; const f = frame(log.frames++, now); return f && { state: turned(f.deg), fit: f.fit }; }, stop: () => { if (!ended) { ended = true; log.open--; } } }; },
+    changed: ({ mode, held }) => { if (over) log.after++; if (log.modes.at(-1)?.[0] !== mode) log.modes.push([mode, now]); if (mode === 'got') log.held.push(held); },
+    caught: (x) => { if (over) log.after++; log.caught.push({ ...x, at: now }); },
+  });
+  const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+  await settle();
+  while (timers.length && now < until && !(log.caught.length && !timers.length)) {
+    timers.sort((a, b) => a.at - b.at || a.n - b.n); const job = timers.shift(); if (job.at > until) break;
+    if (!over && job.at >= stopAt) { now = stopAt; w.stop(); over = true; }
+    now = Math.max(now, job.at); job.f(); await settle();
+  }
+  if (!over) { log.end = log.open; w.stop(); }
+  return { ...log, open: log.open, now };
+}
+
+test('FR-019, FR-021: found, held still for a second, and one picture is kept without a tap', async () => {
+  const r = await play({});
+  assert.equal(r.caught.length, 1); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'got']);
+  assert.ok(r.caught[0].at >= 1500 + HOLD && r.caught[0].at < 1500 + HOLD + 800, `${r.caught[0].at}`);
+  assert.match(r.caught[0].photo, /^photo at/); assert.deepEqual(r.caught[0].state, turned(30.5), 'the pose on that very picture'); assert.equal(r.open, 0, 'nothing keeps running');
+  assert.ok(r.held.every((h, i) => h >= 0 && h <= 1 && (!i || h >= r.held[i - 1]))); assert.equal(r.held.at(-1), 1);
+});
+test('FR-019: an answer that is not sure is not shown, and the search goes on', async () => {
+  const r = await play({ search: (n) => (n < 2 ? { ...FOUND, sure: false } : FOUND) });
+  assert.equal(r.searches, 3); assert.equal(r.caught.length, 1); assert.ok(r.modes.find((m) => m[0] === 'got')[1] > 4500);
+});
+test('FR-019: a live picture is softer than a photo: a reading that is far ahead of all others will do, but never one of a straight puzzle', () => {
+  const like = (deg, cost, lead, more = {}) => ({ ...FOUND, sure: false, cost, lead, pose: { turns: [(deg * Math.PI) / 180, 0] }, ...more });
+  assert.equal(sureEnough(FOUND, '333'), true); assert.equal(sureEnough(null, '333'), false);
+  assert.equal(sureEnough(like(-34, 0.193, 0.159), '333'), true, 'photo 7768 as the camera sees it');
+  assert.equal(sureEnough(like(34, 0.23, 0.3), '333'), false, 'lines not on the edges'); assert.equal(sureEnough(like(34, 0.15, 0.03), '333'), false, 'another reading is as good');
+  for (const deg of [0, 2, -5, 88, 92, 180]) assert.equal(sureEnough(like(deg, 0.1, 0.8), '333'), false, `${deg} is straight`);
+  assert.equal(sureEnough(like(74, 0.1, 0.8), 'minx'), false); assert.equal(sureEnough(like(30, 0.15, 0.3, { gaps: [0, 1], pose: { turns: [0.55, 0.02, 0] } }), '333'), false, 'one of two is straight');
+});
+test('FR-021: an angle that swings more than 2 degrees is not held, and the second starts again', async () => {
+  assert.equal((await play({ frame: (n) => ({ fit: 0.3, deg: n % 2 ? 30 : 33 }), until: 12000 })).caught.length, 0);
+  const r = await play({ frame: (n) => ({ fit: 0.3, deg: n < 7 ? 30 : 36 }) }); assert.ok(r.caught[0].at >= 1500 + 700 + HOLD, `${r.caught[0].at}`); assert.ok(r.held.some((h, i) => i && h < r.held[i - 1]));
+});
+test('FR-020: one bad picture is passed over but breaks the second; several mean the puzzle is lost and searched for again', async () => {
+  const one = await play({ frame: (n) => ({ fit: n === 5 ? 0.7 : 0.3, deg: 30 }) }); assert.equal(one.searches, 1); assert.ok(one.caught[0].at >= 1500 + 600 + HOLD);
+  const gone = await play({ frame: (n) => ({ fit: n > 3 && n < 8 ? 0.8 : 0.3, deg: 30 }) }); assert.ok(gone.searches >= 2); assert.deepEqual(gone.modes.map((m) => m[0]).slice(0, 4), ['look', 'got', 'look', 'got']); assert.equal(gone.caught.length, 1);
+  assert.equal((await play({ frame: () => ({ fit: NaN, deg: 30 }), until: 9000 })).caught.length, 0, 'no number is no fit');
+});
+test('FR-020: lines that sit right on a white puzzle on a white table, or on a Pyraminx, fit only up to 0.48 and are not lost', async () => {
+  const r = await play({ frame: () => ({ fit: 0.48, deg: 30 }), until: 12000 }); assert.equal(r.caught.length, 1); assert.equal(r.searches, 1);
+  assert.equal((await play({ frame: () => ({ fit: 0.56, deg: 30 }), until: 12000 })).caught.length, 0, 'beside the puzzle');
+});
+test('FR-021: a blurred picture is not kept, the next sharp one is; a grainy camera is not kept waiting for ever', async () => {
+  const r = await play({ close: (n) => (n < 2 ? 0.4 : 0.2) }); assert.equal(r.closes, 3); assert.equal(r.caught.length, 1);
+  const grain = await play({ close: () => 0.29 }); assert.equal(grain.caught.length, 1); assert.ok(grain.closes > 3);
+  assert.equal((await play({ close: () => 0.45, until: 15000 })).caught.length, 0);
+});
+test('FR-021: on a slow phone a second needs at least four pictures', async () => {
+  const r = await play({ every: 700 }); assert.ok(r.held.length >= 4); assert.equal(r.caught.length, 1);
+});
+test('FR-023: not found for 10 seconds is said, also during a long search, and the search goes on', async () => {
+  const r = await play({ takes: 4000, search: (n) => (n < 4 ? { sure: false } : FOUND) });
+  const none = r.modes.find((m) => m[0] === 'none'); assert.equal(none[1], GIVE_UP); assert.deepEqual(r.modes.map((m) => m[0]), ['look', 'none', 'got']); assert.equal(r.caught.length, 1);
+});
+test('NFR-010: leaving the camera stops the search and the following, and nothing is shown after', async () => {
+  for (const stopAt of [700, 1900, 2650]) { const r = await play({ stopAt, until: 30000 }); assert.equal(r.open, 0, `${stopAt}`); assert.equal(r.after, 0); assert.equal(r.caught.length, 0); assert.ok(r.now < 14000); }
+});
+test('a worker that falls over does not make the phone spin', async () => {
+  const none = await play({ search: () => null, takes: 0, until: 20000 }); assert.ok(none.searches <= 25, `${none.searches}`);
+  const line = await play({ frame: () => null, until: 20000 }); assert.equal(line.caught.length, 0); assert.ok(line.searches <= 15);
+});
+
+test('FR-019: on a Square-1 the layers and the slash are looked for side by side, from another size every time', () => {
+  const { pose } = M.newMarks('sq1'), aim = { at: { k: 1, v: 0.01 }, circle: { u: 0, v: 0.02, r: 0.3 } }, all = [0, 1, 2].map((n) => tasksFor({ puzzle: 'sq1', option: 0, pose }, n, aim));
+  for (const list of all) { assert.deepEqual(list.map((x) => x.option), [0, SLASH]); for (const x of list) { assert.equal(x.puzzle, 'sq1'); assert.ok(x.start.f > 0); assert.equal(x.place.v, 0.02); } }
+  assert.equal(new Set(all.map((l) => l[1].place.r)).size, 3); for (const l of all) assert.ok(l[1].place.r > 0.2 && l[1].place.r < 0.4);
+  assert.deepEqual(tasksFor({ puzzle: '333', option: 0, pose: M.newMarks('333').pose }, 0, aim).map((x) => [x.option, x.all]), [[0, false], [0, true]], 'other puzzles as before');
+});
+test('FR-019: a slash that is not sure is not taken: near 90 degrees another reading lies close by', () => {
+  const read = { sure: false, option: SLASH, gaps: [0], pose: { turns: [1.67, 0] }, cost: 0.2, lead: 0.21 };
+  assert.equal(sureEnough(read, 'sq1'), false); assert.equal(sureEnough({ ...read, sure: true }, 'sq1'), true); assert.equal(sureEnough({ ...read, option: 0, pose: { turns: [0.3, 0] } }, 'sq1'), true, 'a layer as before');
+});
+test('FR-024: how the outline of a slash lies comes along, to go on by hand', async () => {
+  const turn = { spin: 30, twist: 40, end: -1, place: { u: 0, v: 0, r: 0.2 } }, r = await play({ search: () => ({ ...FOUND, turn }) });
+  assert.deepEqual(r.caught[0].state.turn, { ...turn, twist: 31 }, 'twisted as on the picture that was kept');
+  assert.ok(!('turn' in (await play({})).caught[0].state));
+});
+test('FR-024: which puzzles the camera catches by itself', () => {
+  for (const id of ['222', '333', '444', '555', '666', '777', 'minx', 'pyram', 'fto', 'sq1']) assert.equal(canCatch(M.newMarks(id)), true, id);
+  assert.equal(canCatch(M.newMarks('skewb')), false);
+  assert.equal(canCatch(M.setOption(M.newMarks('sq1'), SLASH)), true, 'whichever side it was the last time');
+  assert.equal(canCatch(M.newMarks('333', { kind: 'a', flip: false, wanted: [1], known: [0] })), false);
+});
+test('FR-022: nothing on the live camera is a number, an angle or a result', () => {
+  for (const all of Object.values(TEXT)) { const list = Object.entries(all).filter(([k]) => k.startsWith('live.')); assert.ok(list.length >= 8); for (const [k, s] of list) assert.doesNotMatch(s, /\d|°|DNF|\{/, k); }
+});
+test('FR-023: a person is told that a puzzle with straight layers is not found', () => { assert.match(TEXT.th['live.help'], /ตรง/); assert.match(TEXT.en['live.help'], /[Ss]traight/); });
+
+const fake = () => ({ sent: [], ended: 0, postMessage(m, move) { this.sent.push(m); this.moved = move; }, terminate() { this.ended++; } }), picture = () => ({ data: new Uint8ClampedArray(8), width: 2, height: 1 }), tick = () => new Promise((ok) => setImmediate(ok));
+test('the follower keeps one worker for all pictures and waits until its code is there', async () => {
+  const w = fake(), line = followInBackground({ make: () => w }), a = line.step(picture(), { puzzle: '333', state: 1 }); await tick();
+  w.onmessage({ data: { loaded: true } }); await tick(); assert.equal(w.sent.length, 1); assert.equal(w.sent[0].task.follow, true); assert.equal(w.moved.length, 1);
+  w.onmessage({ data: { fit: 0.2 } }); assert.deepEqual(await a, { fit: 0.2 });
+  const b = line.step(picture(), {}); await tick(); w.onmessage({ data: { fit: 0.3 } }); assert.deepEqual(await b, { fit: 0.3 }); line.stop(); assert.equal(w.ended, 1);
+});
+test('the follower gives no answer instead of hanging: an error, no worker, too slow', async () => {
+  const w = fake(), line = followInBackground({ make: () => w }), a = line.step(picture(), {}); w.onerror({ preventDefault() {} }); assert.equal(await a, null); assert.equal(await line.step(picture(), {}), null);
+  assert.equal(await followInBackground({ make: () => { throw new Error('no'); } }).step(picture(), {}), null);
+  const s = fake(); let ring; const slow = followInBackground({ make: () => s, later: (f) => { ring = f; return 1; }, cancel() {} }), c = slow.step(picture(), {}); ring(); assert.equal(await c, null); assert.equal(s.ended, 1);
+});

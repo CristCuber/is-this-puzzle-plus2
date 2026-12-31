@@ -34,32 +34,36 @@ Tap **I understand, start**, then **Change puzzle** to pick the type. The app st
 <img src="images/en/pick.jpg" width="240" alt="List of puzzles to choose from">
 </p>
 
-### 2. Take the photo
+### 2. Let the camera catch the puzzle
 
-1. Tap the left or right arrow until the turned layer in the outline is the one that is off on the real puzzle.
-2. Move the phone until the puzzle is close to the outline. It does not have to match exactly.
-3. Keep both the turned part and the part next to it in view, then tap **Take photo**.
+1. Fill the circle with the puzzle. Look from a slant, so that you see both the layer that is off and the part next to it.
+2. The app looks for the puzzle by itself, which takes a few seconds. When it finds it, lines appear on the puzzle.
+3. Hold still until the yellow ring is full. The app takes the picture itself and goes on to the check.
+
+If it says **Not found yet**, the app keeps looking. Try another view, or tap **Shoot it**. A puzzle with straight layers is never found.
 
 If you already have a photo, tap **Choose photo**.
 
-<p><img src="images/en/camera.jpg" width="240" alt="Camera screen with the outline over a 3x3"></p>
+The app does not catch a Skewb or an added photo by itself: tap **Take photo** for those. For a Square-1 that is off both ways at once, tap **Shoot it**. If the live camera cannot open, you see an outline instead of the circle. Tap the arrows until its turned layer is the one that is off, then take the photo.
+
+<p><img src="images/en/camera.jpg" width="240" alt="Camera screen: the app has found a 3x3, with lines on the puzzle and a yellow ring filling up"></p>
 
 ### 3. Check the points the app placed
 
-The app takes a few seconds to find the corners, and longer on puzzles with many layers. If you do not want to wait, tap **Choose layer myself**. On 2x2 to 7x7, if the outline you chose is not the side that is off, the app looks for the other sides too.
+When the camera catches the puzzle, this screen opens by itself. For a photo you took or chose, the app needs a few seconds to find the corners, and longer on puzzles with many layers. If you do not want to wait, tap **Choose layer myself**.
 
 When it says **All correct?**, look at the points and the layers first:
 
 1. **Points:** every point is on a real corner of the puzzle. Drag any that are off, and pinch to zoom.
 2. **Layers:** what the app calls Off or Aligned matches the real puzzle. If not, tap **Change layer** and [place the points yourself](#place-the-points-yourself).
 
-If the photo is blurred or part of the puzzle is missing, tap **Retake**.
+If the photo is blurred or part of the puzzle is missing, tap **Find again** or **Retake**.
 
 If the app is not sure, it places nothing and asks you to [place the points yourself](#place-the-points-yourself). Skewb is always done by hand.
 
 <p>
 <img src="images/en/find.jpg" width="240" alt="The app is finding the corners, with a button to choose the layer yourself">
-<img src="images/en/check.jpg" width="240" alt="The app placed the points, says layers 1 and 2 are off and layers 2 and 3 aligned, and shows circles A and B on green">
+<img src="images/en/check.jpg" width="240" alt="The app placed the points, says layers 1 and 2 are off and layers 2 and 3 aligned, and shows circles A and B on blue">
 </p>
 
 ### 4. Check the colours
@@ -160,7 +164,7 @@ When enough points are placed, go on with [checking the colours](#4-check-the-co
 
 ## Skewb and Square-1
 
-For Skewb and the Square-1 slash, the camera shows a circle instead of an outline. Fill it with the puzzle and take the photo. When you place the points yourself, there is one more step first: turning the outline.
+The camera does not catch a Skewb by itself. Fill the circle with the puzzle and tap **Take photo**. It does catch a Square-1, off at the top or bottom layer or along the slash, but not both at once. When you place the points yourself, there is one more step first: turning the outline.
 
 **Skewb**
 1. Take a photo with one colour seen on both parts.
@@ -169,8 +173,8 @@ For Skewb and the Square-1 slash, the camera shows a circle instead of an outlin
 4. When it is close, tap **Place points**.
 
 **Square-1 slash**
-1. On the camera, tap the arrows until it says **Slash /**. For the top or bottom layer, use **Top or bottom layer** and follow the 5 normal steps.
-2. Take the photo. If the app places the points, check them as in step 3. If not, turn the outline yourself as below.
+1. When the camera catches it, follow the 5 normal steps. Turned by almost 90°, it may not be found from every side: try another view.
+2. If the app cannot place the points, the screen **Which layer is off?** opens. Tap the arrows until it says **Slash /**, then tap **Place points**.
 3. Swipe to turn the outline, then move the **How far twisted** slider until it is twisted like the puzzle.
 4. If the slash is on the wrong side, tap **Flip outline**.
 5. When it is close, tap **Place points**.
@@ -193,7 +197,7 @@ The app combines all photos into one result.
 
 ## Undo a slip
 
-- **Tapped New puzzle by mistake:** tap **Back to result** at the top right of the camera picture. It stays until you take or choose a new photo. On short screens it is a return arrow.
+- **Tapped New puzzle by mistake:** tap **Back to result** at the top right of the camera picture. It stays until you take or choose a new photo. If the camera caught the puzzle first, tap **Find again** and the button is still there. On short screens it is a return arrow.
 - **Want the screen before:** use the Back button of your phone or browser. The app goes back one screen at a time.
 - **Wrong point or wrong colours confirmed:** on the result, tap **Show points**, then **Edit points**.
 - **Want to place all points again:** tap **Start over** while placing points.
@@ -206,7 +210,8 @@ The app combines all photos into one result.
 | Problem | What to do |
 |---|---|
 | The camera does not open | Allow the camera for this site in your browser settings and close other apps that use it, or tap **Choose photo** |
-| The app could not place points on this photo | Place them yourself, or tap **Retake**: choose the side that matches the turned layer, bring the puzzle close to the outline and keep all of it in the picture |
+| It says Not found yet | A puzzle with straight layers is never found. If a layer is off, fill the circle and look from another slant in good light, or tap **Shoot it** |
+| The app could not place points on this photo | Place them yourself, or take a new photo with the whole puzzle in the picture, filling the circle |
 | "The points do not fit the shape of the puzzle" | Check the red point first. If none is red, zoom in and check them all, and check that you chose the right layer |
 | Points end up on the wrong corners | Tap **Change layer** or **Turn outline**, bring the outline close to the puzzle, then place them again |
 | Always Unclear | The angle may really be close to the limit. Try another angle and place the points more carefully. If it stays the same, check the real puzzle |

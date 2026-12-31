@@ -9,7 +9,7 @@ import { add, dot, len, rotate, scale } from './vec.js';
 const SEVERAL = ['minx'];
 const TOUCH = 0.3, ACROSS = -0.9; // cosines: sides closer than this share pieces; the one across is on the same axis and has its own gap
 // Set on 14 photos of one real puzzle and checked on drawn ones: see PROJECT_LOG.
-const BETTER = 0.01, FITS = 0.3, GAIN = 0.15; // turned fits this much better as a whole, this well on the side itself, and there this much better
+const BETTER = 0.01, FITS = 0.3, GAIN = 0.08; // turned fits this much better as a whole, this well on the side itself, and there this much better: a side seen from its edge gains little
 const LEAST = 8, SMALL = 0.4; // degrees; how much of the side has to be in view, next to the size of the puzzle
 const GUESSES = [-33, -22, 22, 33], ALIGNED = [0.014, 0.007], LOOSE = [0.022, 0.011, 0.006], NEAR = 0.007; // parts of the long side, for a puzzle of the usual size
 const EVERY = 0.01, FINE = 0.006, ALONG = 0.003, STEPS = 7, TRIES = 4, H = 1e-4, HINGE = 7, D = Math.PI / 180;

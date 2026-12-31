@@ -14,9 +14,10 @@ const apart = (side, pose) => SIDES.filter((s) => { const m = dot(outward(s), ou
 const seen = (pose, { u = 0.012, size = 1.006 } = {}) => ({ ...pose, t: [pose.t[0] + u * pose.t[2] * 0.2, pose.t[1], pose.t[2] / size] });
 const middle = (faces) => { const q = faces.flatMap((f) => f.points); return [q.reduce((n, p) => n + p.u, 0) / q.length, q.reduce((n, p) => n + p.v, 0) / q.length]; };
 
-for (const [option, first, nth, turn] of [[0, 40, 0, 30], [0, -30, 0, -34], [1, 35, 0, 22], [2, 44, 1, 33]]) {
+// the last one is seen almost from its edge, like on a real clip: turned or not, it looks much the same there
+for (const [option, first, nth, turn, more] of [[0, 40, 0, 30], [0, -30, 0, -34], [1, 35, 0, 22], [2, 44, 1, 33], [3, 31, 1, 35, { tilt: -5, lean: -7, size: 1 }]]) {
   test(`FR-014: a second side that is off is found: side ${option} by ${first}°, another by ${turn}°`, () => {
-    const o = axisOptions('minx')[option], gap = o.nearGap(2), pose = poseOf('minx', option, [gap], { twists: [first] }), side = { axis: o.axis, gap };
+    const o = axisOptions('minx')[option], gap = o.nearGap(2), pose = poseOf('minx', option, [gap], { twists: [first], ...more }), side = { axis: o.axis, gap };
     // poseOf gives the pose of the last part; here gap 0 is off, so that is the part that stays
     assert.equal(gap, 0);
     const other = apart(side, pose)[nth], picture = drawSides('minx', { ...pose, turns: [0] }, [{ ...side, turn: first }, { ...other, turn }]);

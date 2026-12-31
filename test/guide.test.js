@@ -90,3 +90,13 @@ test('FR-015: opened while measuring, the guide leads back to the measurement an
     assert.equal([...html.matchAll(/class="main"/g)].length, at === 'list' ? 0 : 1);
   }
 });
+test('FR-019, FR-023: the guide says that the camera catches the puzzle, what to do when it does not, and which ones it leaves to a person', () => {
+  for (const lang of LANGS) {
+    const aim = guideScreen(1, lang), trouble = guideScreen(topicPage('trouble'), lang), turn = guideScreen(topicPage('turn'), lang);
+    assert.ok(aim.includes(`<b>${translate(lang, 'live.self')}</b>`)); assert.match(aim, lang === 'th' ? /วง/ : /circle/); assert.doesNotMatch(aim, lang === 'th' ? /เส้นร่าง|ลูกศร/ : /outline|arrow/);
+    assert.ok(trouble.includes(translate(lang, 'live.none')), 'the words on the camera'); assert.ok(trouble.includes(`<b>${translate(lang, 'live.self')}</b>`)); assert.match(trouble, lang === 'th' ? /ทุกชั้นตรง/ : /straight/);
+    assert.ok(turn.includes(`<b>${translate(lang, 'shoot.take')}</b>`));
+    assert.ok(turn.includes(`<b>${translate(lang, 'live.self')}</b>`), 'a Square-1 off both ways is for a person'); assert.ok(turn.includes(`<b>${translate(lang, 'layer.title')}</b>`), 'the slash is chosen after the photo');
+    assert.doesNotMatch(turn, lang === 'th' ? /ที่หน้ากล้อง/ : /On the camera/, 'no arrows on the camera');
+  }
+});

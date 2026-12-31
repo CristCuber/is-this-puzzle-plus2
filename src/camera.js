@@ -11,9 +11,11 @@ export async function openCamera(devices) {
 }
 export const closeCamera = (stream) => stream?.getTracks().forEach((t) => t.stop());
 
-export async function takePhoto(video) {
+/** The picture on the camera at this moment, in full. */
+export function frameOf(video) {
   const c = document.createElement('canvas');
   c.width = video.videoWidth; c.height = video.videoHeight;
   c.getContext('2d').drawImage(video, 0, 0);
-  return new Promise((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error('No picture'))), 'image/jpeg', 0.95));
+  return c;
 }
+export const toPhotoFile = (c) => new Promise((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error('No picture'))), 'image/jpeg', 0.95));

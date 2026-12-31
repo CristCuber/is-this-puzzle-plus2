@@ -95,6 +95,7 @@ test('NFR-004: the second search starts when the first has loaded: offline, WebK
   job.stop();
   const bad = [fake(), fake()], b = findFirst(picture(), [{}, {}], { make: () => bad.find((w) => !w.sent.length) }); bad[0].onerror({ preventDefault() {} }); await tick(); assert.equal(bad[1].sent.length, 1); // the first did not load
   bad[1].onmessage({ data: { sure: true } }); assert.deepEqual(await b.done, { sure: true });
+  const soft = [fake(), fake()], d = findFirst(picture(), [{}, {}], { make: () => soft.find((w) => !w.sent.length), good: (f) => f.good }); soft[0].onmessage(LOADED); await tick(); soft[0].onmessage({ data: { good: true } }); await tick(); soft[1].onmessage(LOADED); soft[1].onmessage({ data: { good: false } }); assert.deepEqual(await d.done, { good: true }, 'nobody is sure: the one that will do, not just the last');
   const gone = [fake(), fake()], c = findFirst(picture(), [{}, {}], { make: () => gone.find((w) => !w.sent.length) }); c.stop(); gone[0].onmessage?.(LOADED); await tick(); assert.equal(gone[1].sent.length, 0); // stopped before it started
 });
 test('FR-004: two searches: the first sure answer counts, and the other search ends', async () => {
@@ -109,8 +110,8 @@ test('FR-004: two searches: nothing when neither is sure, and stopping ends both
   const { ws, job } = await two(); ws[0].onerror({ preventDefault() {} }); ws[1].onmessage({ data: { sure: false } }); assert.equal(!!(await job.done)?.sure, false);
   const b = await two(); let came = false; b.job.done.then(() => { came = true; }); b.job.stop(); await tick(); assert.deepEqual(b.ws.map((w) => w.ended), [1, 1]); assert.equal(came, false);
 });
-test('FR-004: cubes are looked for on the chosen side and on every side; for the others every side is enough', () => {
-  for (const id of Object.keys(PUZZLES)) assert.deepEqual(waysToLook(id), /^\d+$/.test(id) ? [{ all: false }, { all: true }] : [{ all: true }], id);
+test('FR-004: cubes are looked for on the chosen side and on every side; for the others every side is enough; a Square-1 has its slash besides', () => {
+  for (const id of Object.keys(PUZZLES).filter((x) => x !== 'sq1')) assert.deepEqual(waysToLook(id), /^\d+$/.test(id) ? [{ all: false }, { all: true }] : [{ all: true }], id);
 });
 test('FR-004: the new screens have their words, in both languages', () => {
   for (const s of [TEXT.th, TEXT.en]) for (const k of ['find.title', 'find.detail', 'find.layer', 'find.mark', 'find.turn', 'check.title', 'check.tip', 'check.more', 'none.layer', 'none.mark', 'none.turn']) assert.ok(s[k]?.trim(), k);

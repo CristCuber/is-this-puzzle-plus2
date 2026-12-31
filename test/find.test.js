@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canFind, findPuzzle } from '../src/find.js';
+import { canFind, findPuzzle, waysToLook } from '../src/find.js';
 import * as M from '../src/marks.js';
 import { axisOptions, turnedPose, slashStand } from '../src/pose.js';
 import { PUZZLES } from '../src/puzzles.js';
@@ -40,6 +40,15 @@ test('FR-004: a photo from the phone, not aimed with the outline: found where it
   const picture = seen('333', [0], [44], { around: 20, tilt: 5, lens: 1.2, size: 0.62, right: 0.09 }), found = findPuzzle(picture, { puzzle: '333', option: 0, start: start('333', 0), aimed: false });
   assert.ok(found.sure, `${found.cost} ${found.lead}`);
   assert.ok(apart('333', 0, 44, read('333', 0, { picture, found })[0]) < 4);
+});
+test('FR-019: a Square-1 that is straight along its slash is nothing to place', () => {
+  const option = axisOptions('sq1').findIndex((o) => o.axis.startsWith('slash')), place = { u: 0, v: 0, r: 0.27 };
+  for (const [tilt, lean] of [[5, 4], [-20, 8]]) { const f = findPuzzle(draw('sq1', 0, [0], poseOf('sq1', 0, [0], { twists: [0.01], tilt, lean })), { puzzle: 'sq1', option, place }); assert.equal(f.sure, false, `${f.cost} ${f.lead}`); }
+});
+test('FR-004: on a Square-1 the slash is looked for as well, unless a person chose it', () => {
+  const slash = axisOptions('sq1').findIndex((o) => o.axis.startsWith('slash'));
+  assert.deepEqual(waysToLook('sq1', 0).map((w) => w.option ?? 0), [0, slash]); assert.deepEqual(waysToLook('sq1', slash).map((w) => w.option ?? slash), [slash]);
+  assert.equal(waysToLook('minx', 0).length, 1); assert.equal(waysToLook('333', 0).length, 2);
 });
 test('FR-004: Square-1 off along its slash: found from any side, with only the circle around it known', () => {
   const option = axisOptions('sq1').findIndex((o) => o.axis.startsWith('slash')), twist = -70, end = -1, place = { u: 0.02, v: -0.03, r: 0.2 };

@@ -104,6 +104,8 @@ h1:focus { outline: none; box-shadow: none; }
 .back svg { display: none; }
 @media (max-height: 600px) { .back { padding: 0 11px; } .back svg { display: block; } .back span { display: none; } } /* no room beside the outline */
 .sides p { padding: 4px 16px; border-radius: 18px; background: var(--ink); color: #fff; font-weight: 700; }
+.sides p:only-child { margin: 0 auto; }
+.shoot .self { flex: 3 1 auto; }
 .shoot .panel { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: -26px; padding: 36px var(--pad) calc(18px + env(safe-area-inset-bottom)); clip-path: polygon(0 26px, 100% 0, 100% 100%, 0 100%); }
 .shoot .tell { margin-top: auto; }
 .with-back { display: flex; align-items: center; gap: 14px; }

@@ -16,8 +16,12 @@ const BOTH = 0.25; // sure with a second side off elsewhere: all lines together 
 const STILL = 7; // degrees: less than this next to another gap is no second layer
 const UNRELIABLE = ['skewb']; // never sure
 const CUBES = ['222', '333', '444', '555', '666', '777'];
-/** How to look, all at the same time. On a cube the chosen side alone is surer when it is the right one; every side finds the others. */
-export const waysToLook = (puzzle) => (CUBES.includes(puzzle) ? [{ all: false }, { all: true }] : [{ all: true }]);
+const SLASH = axisOptions('sq1').findIndex((o) => axisOf('sq1', o.axis).kind === 'slash');
+/**
+ * How to look, all at the same time. On a cube the chosen side alone is surer when it is the right one; every side finds the others.
+ * A Square-1 off along its slash has another shape, so that is a search of its own, and the only one when a person chose the slash.
+ */
+export const waysToLook = (puzzle, option = 0) => (puzzle === 'sq1' ? [...(option === SLASH ? [] : [{ all: true }]), { all: true, option: SLASH }] : CUBES.includes(puzzle) ? [{ all: false }, { all: true }] : [{ all: true }]);
 const LENS = 0.75; // how far a lens may be from the usual one, as a logarithm: a live picture is often a part of the whole
 const D = Math.PI / 180;
 
@@ -26,7 +30,7 @@ export const canFind = (m) => !m.plan && !UNRELIABLE.includes(m.puzzle);
 
 const TURNS = 7; // where the angles start in p
 /** p: turn of the view (3), place (2), size, lens, then an angle for every gap that is off. */
-function moved(pose, p) {
+export function moved(pose, p) {
   const r = p.slice(0, 3), size = len(r), spin = (v) => (size < 1e-12 ? v : rotate(v, scale(r, 1 / size), size)), z = pose.t[2], lens = Math.exp(p[6]), turns = [0];
   for (const a of p.slice(TURNS).reverse()) turns.unshift(turns[0] + a);
   return { ...pose, right: spin(pose.right), down: spin(pose.down), fwd: spin(pose.fwd), f: pose.f * lens, t: [pose.t[0] + p[3] * z, pose.t[1] + p[4] * z, z * lens * Math.exp(p[5])], turns };
@@ -242,17 +246,17 @@ function findSlash(maps, option, place) {
   for (const x of list.sort(byFit)) { if (best.length >= 16) break; if (!best.some(({ turn: o }) => o.end === x.turn.end && Math.abs(((o.spin - x.turn.spin + 540) % 360) - 180) < 20 && Math.abs(o.twist - x.turn.twist) < 20)) best.push(x); }
   const [s1, s2, s3] = stepsFor(best[0].from);
   const all = best.map((x) => improve(t.first, x, s1, 12)).sort(byFit).slice(0, 8).map((x) => improve(t.second, x, s2, 14)).sort(byFit).slice(0, 5).map((x) => t.judge(close(maps, 'sq1', t, axisOf('sq1', axis), x, s3, 14))).sort(byAll);
-  const angle = (x) => Math.abs(x.pose.turns[0]), other = all.find((x) => Math.abs(angle(x) - angle(all[0])) > 6 * D);
-  return answer(all[0], other?.all ?? 1, { turn: { ...all[0].turn, twist: Math.round(all[0].pose.turns[0] / D) } });
+  const angle = (x) => Math.abs(x.pose.turns[0]), other = all.find((x) => Math.abs(angle(x) - angle(all[0])) > 6 * D), found = answer(all[0], other?.all ?? 1, { turn: { ...all[0].turn, twist: Math.round(all[0].pose.turns[0] / D) } });
+  return stands(all[0], 360) ? { ...found, sure: false } : found;
 }
 
 /**
  * picture: { data, width, height }, 960 pixels on its long side, or 1440 when it was not aimed: there the puzzle is often small.
- * option: the side chosen on the camera; start: the pose of the outline there, or place: the circle there, for a slash;
+ * option: the side chosen on the camera; start: the pose of the outline there; place: the circle there, for a slash;
  * aimed: the puzzle was held in that outline; all: look on every side, not only the chosen one (see waysToLook).
  * { gaps: those that are off, pose, sure, cost, lead, option: the side that is off, turn: for the outline turned by hand }
  */
-export function findPuzzle(picture, { puzzle, option, start, place, aimed = true, all = true }) {
+export function findPuzzle(picture, { puzzle, option, start, place = { u: 0, v: 0, r: 0.2 }, aimed = true, all = true }) {
   const axis = axisOptions(puzzle)[option].axis, maps = { coarse: edgeMap(picture, 3), fine: edgeMap(picture, 1) };
   if (axisOf(puzzle, axis).kind === 'slash') return { ...findSlash(maps, option, place), option };
   return all ? findSide(maps, puzzle, option, start, aimed) : { ...findLayers(maps, puzzle, option, start, aimed), option };
