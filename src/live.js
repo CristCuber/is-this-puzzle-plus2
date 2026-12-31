@@ -32,18 +32,27 @@ const degrees = ({ pose, gaps }) => gaps.map((_, i) => ((pose.turns[i] - pose.tu
 // A live picture is softer than a photo, so its lines fit a little worse. Then the reading has to be far ahead of any other.
 // A straight puzzle can look like that too, turned by next to nothing: see PROJECT_LOG for the numbers.
 const SOFT = 0.22, AHEAD = 0.1, MANY = 0.15, STRAIGHT = 7; // fit, lead, lead with four layers or more, degrees
+const axisFor = (found, puzzle) => axisOf(puzzle, axisOptions(puzzle)[found.option].axis);
+/** Degrees from the nearest straight place. */
+const off = (a, step) => Math.abs(((((a + step / 2) % step) + step) % step) - step / 2);
 /** Whether every gap that was read as off is off by more than next to nothing. */
-function bent(found, puzzle) {
-  const step = axisOf(puzzle, axisOptions(puzzle)[found.option].axis).step ?? 180, off = (a) => Math.abs(((((a + step / 2) % step) + step) % step) - step / 2);
-  return degrees(found).every((a) => off(a) > STRAIGHT);
-}
+const bent = (found, puzzle) => degrees(found).every((a) => off(a, axisFor(found, puzzle).step ?? 180) > STRAIGHT);
 export function sureEnough(found, puzzle) {
   if (!found || found.sure) return !!found;
   if (!(found.cost < SOFT && found.lead >= AHEAD)) return false;
-  const { kind, cuts } = axisOf(puzzle, axisOptions(puzzle)[found.option].axis);
+  const { kind, cuts } = axisFor(found, puzzle);
   if (cuts.length > 2 && found.lead < MANY) return false; // there one more layer that is off changes the fit less
   if (kind === 'slash' || puzzle === 'skewb') return false; // near 60 degrees both ways round look much the same; turned by about 90 degrees it looks much the same turned by 95
   return bent(found, puzzle);
+}
+// With four layers or more a right reading is seldom sure on a live picture: the lines fit by 0.18 to 0.23, and with two layers off another reading is close behind (PROJECT_LOG, why a 4x4 took long).
+const TWICE = { cost: 0.24, lead: 0.05, angle: 6, back: 2 }; // fit and lead of both readings, degrees between them, and how many searches ago the first may be
+/** Whether another photo was read the same: the same layers, off by the same. before: what the searches just before said, null for no answer. */
+export function agrees(found, before, puzzle) {
+  const good = (x) => !!x?.pose && x.cost < TWICE.cost && x.lead >= TWICE.lead && bent(x, puzzle);
+  if (!good(found)) return false;
+  const { cuts, step } = axisFor(found, puzzle), told = degrees(found);
+  return cuts.length > 2 && before.some((x) => good(x) && x.option === found.option && `${x.gaps}` === `${found.gaps}` && degrees(x).every((a, i) => off(a - told[i], step) <= TWICE.angle));
 }
 /** Not sure, but the lines nearly fit a puzzle with a layer off, so the same view is worth another search. */
 export const nearly = (found, puzzle) => !!found && found.cost < NEAR && bent(found, puzzle);
@@ -83,7 +92,7 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
   }
   /** Searches until it is sure. */
   async function look() {
-    const say = (mode) => changed({ mode, state: null, held: 0 }); let near = 0, vain = 0;
+    const say = (mode) => changed({ mode, state: null, held: 0 }); let near = 0, vain = 0, before = [];
     say('look');
     while (!over) {
       const kept = still();
@@ -91,9 +100,11 @@ export function watch({ puzzle, picture, still, letGo = () => {}, fits = () => t
       spare = kept.photo; job = search(kept.picture, tries++); taking = meanwhile();
       const found = await job.done, past = taking.stop(); job = null;
       if (over) return null;
-      if (sureEnough(found, puzzle) && fits(found)) { turn = found.turn ?? null; if (!found.sure) drop(); return { state: { option: found.option, gaps: found.gaps, pose: found.pose, ...(found.hollow && { hollow: true }) }, past }; }
+      const will = sureEnough(found, puzzle) || agrees(found, before, puzzle);
+      before = [...before, found].slice(-TWICE.back);
+      if (will && fits(found)) { turn = found.turn ?? null; if (!found.sure) drop(); return { state: { option: found.option, gaps: found.gaps, pose: found.pose, ...(found.hollow && { hollow: true }) }, past }; }
       drop();
-      const again = !sureEnough(found, puzzle) && nearly(found, puzzle) && fits(found) && ++near <= AGAIN; // what cannot be meant is no reason to keep the view
+      const again = !will && nearly(found, puzzle) && fits(found) && ++near <= AGAIN; // what cannot be meant is no reason to keep the view
       if (!again) vain++;
       say(again ? 'near' : vain >= VAIN || near > AGAIN ? 'none' : 'look');
       await pause(found ? BREATH : TROUBLE);

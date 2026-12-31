@@ -1,7 +1,7 @@
 // Catching the puzzle from the live camera: search, follow, keep one still picture. Time and workers are played here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, canCatch, nearly, sureEnough, tasksFor, watch } from '../src/live.js';
+import { HOLD, agrees, canCatch, nearly, sureEnough, tasksFor, watch } from '../src/live.js';
 import * as M from '../src/marks.js';
 import { axisOptions } from '../src/pose.js';
 import { followInBackground } from '../src/finder.js';
@@ -14,11 +14,11 @@ const FOUND = { sure: true, option: 0, gaps: [0], pose: { turns: [0.5, 0] } }, t
  * A made-up camera. fits: what else a found puzzle has to be. search(n): the answer of the n-th search; frame(n, now): the answer for the n-th picture, { fit, deg }, or null when the worker fell over;
  * past(at): the answer for a picture taken earlier, while the search ran; close(n): fit of the n-th picture to keep; every, takes: milliseconds for one picture and for one search. Runs until caught, or `until` milliseconds.
  */
-async function play({ fits, search = () => FOUND, frame = () => ({ fit: 0.3, deg: 30 }), close = () => 0.15, past = () => ({ state: turned(30), fit: 0.3 }), every = 100, takes = 1500, until = 60000, stopAt = Infinity }) {
+async function play({ puzzle = '333', fits, search = () => FOUND, frame = () => ({ fit: 0.3, deg: 30 }), close = () => 0.15, past = () => ({ state: turned(30), fit: 0.3 }), every = 100, takes = 1500, until = 60000, stopAt = Infinity }) {
   let now = 0, over = false, order = 0; const timers = [], log = { modes: [], held: [], caught: [], seen: [], taken: [], gone: [], searches: 0, frames: 0, closes: 0, steps: [], stopped: 0, open: 0, after: 0 };
   const later = (f, ms) => { const job = { at: now + ms, f, n: order++ }; timers.push(job); return job; }, cancel = (job) => { const i = timers.indexOf(job); if (i >= 0) timers.splice(i, 1); }, pause = (ms) => new Promise((ok) => later(ok, ms));
   const w = watch({
-    puzzle: '333', ...(fits && { fits }),
+    puzzle, ...(fits && { fits }),
     now: () => now, later, cancel,
     picture: () => ({ small: true, at: now }), still: () => { log.taken.push(`photo at ${now}`); return { picture: { small: true, at: now }, photo: `photo at ${now}` }; }, letGo: (photo) => log.gone.push(photo),
     search: () => { let ended = false; log.open++; const n = log.searches++; return { done: pause(takes).then(() => (ended ? new Promise(() => {}) : (log.open--, ended = true, search(n, now)))), stop: () => { if (!ended) { ended = true; log.open--; log.stopped++; } } }; },
@@ -56,6 +56,23 @@ test('FR-019: a live picture is softer than a photo: a reading that is far ahead
   for (const [id, lead, ok] of [['444', 0.1, false], ['555', 0.14, false], ['444', 0.16, true], ['333', 0.12, true]]) assert.equal(sureEnough(like(-27, 0.21, lead), id), ok, `${id} ${lead}: with four layers or more another one may be off too (photo 7867)`);
   for (const deg of [0, 2, -5, 88, 92, 180]) assert.equal(sureEnough(like(deg, 0.1, 0.8), '333'), false, `${deg} is straight`);
   assert.equal(sureEnough(like(74, 0.1, 0.8), 'minx'), false); assert.equal(sureEnough(like(30, 0.15, 0.3, { gaps: [0, 1], pose: { turns: [0.55, 0.02, 0] } }), '333'), false, 'one of two is straight');
+});
+const read444 = (degs, { gaps = [0, 1], cost = 0.2, lead = 0.07, ...more } = {}) => ({ sure: false, option: 0, gaps, cost, lead, pose: { turns: [...degs.map((_, i) => (degs.slice(i).reduce((a, b) => a + b, 0) * Math.PI) / 180), 0] }, ...more });
+test('FR-019: with four layers or more, two photos that are read the same will do when neither is sure', () => {
+  const a = read444([37, 42]), ok = (x, before, id = '444') => agrees(x, before, id);
+  assert.equal(ok(a, []), false, 'one photo is not enough'); assert.equal(ok(a, [read444([35, 44])]), true); assert.equal(ok(a, [read444([35, 44]), read444([5, 40])]), true, 'not only the last one');
+  assert.equal(ok(a, [read444([-53, 42])]), true, 'a quarter turn on is the same layer, only counted from another side');
+  assert.equal(ok(a, [read444([29, 42])]), false, 'another angle'); assert.equal(ok(a, [read444([37, 42], { gaps: [0, 2] })]), false, 'other layers'); assert.equal(ok(a, [read444([37, 42], { option: 1 })]), false, 'another side'); assert.equal(ok(a, [read444([37], { gaps: [0] })]), false, 'one layer and two');
+  for (const bad of [{ cost: 0.25 }, { lead: 0.04 }]) { assert.equal(ok(read444([37, 42], bad), [a]), false); assert.equal(ok(a, [read444([37, 42], bad)]), false); }
+  assert.equal(ok(read444([2, 42]), [read444([2, 42])]), false, 'one of them is straight'); assert.equal(ok(null, [a]), false); assert.equal(ok(a, [null]), false);
+  const one = read444([37], { gaps: [0] }); for (const id of ['444', '555', '777']) assert.equal(ok(one, [one], id), true, id); for (const id of ['333', '222', 'minx', 'skewb', 'sq1']) assert.equal(ok(one, [one], id), false, `${id}: as before`);
+});
+test('FR-019: a 4x4 that is read the same in two searches is followed, one that is read otherwise every time is not', async () => {
+  const how = { puzzle: '444', past: () => null, frame: () => ({ fit: 0.3, state: read444([37, 42]) }), until: 30000 };
+  const r = await play({ ...how, search: () => read444([37, 42]) }); assert.equal(r.searches, 2); assert.equal(r.caught.length, 1); assert.ok(r.gone.includes('photo at 0'), 'the photo of a search is let go'); assert.equal(r.open, 0);
+  const no = await play({ ...how, search: (n) => read444([15 + ((n * 17) % 60), 42]) }); assert.equal(no.caught.length, 0);
+  const far = await play({ ...how, search: (n) => (n === 0 || n === 4 ? read444([37, 42]) : read444([20, 70], { cost: 0.5 })) }); assert.equal(far.caught.length, 0, 'too long ago to be the same view');
+  let n = 0; const told = await play({ ...how, search: () => read444([37, 42]), fits: () => ++n > 6 }); assert.ok(told.searches > 3, 'and it has to be the puzzle on the first photo');
 });
 test('FR-021: an angle that swings more than 2 degrees is not held, and the second starts again', async () => {
   assert.equal((await play({ search: () => SOFT, frame: (n) => ({ fit: 0.3, deg: n % 2 ? 30 : 33 }), until: 12000 })).caught.length, 0);
