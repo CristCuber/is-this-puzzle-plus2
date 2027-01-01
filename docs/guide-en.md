@@ -152,7 +152,7 @@ The app compares the colours of every piece in the photo by itself and says on t
 | Square-1, top or bottom layer | 45° | 10f4 |
 | Square-1, slash / | 90° | 10f4 |
 
-The limits and numbers are for the Regulations of 2 January 2027. They were read from the WCA's **draft** and have not yet been compared with the published version. Always follow the [official WCA Regulations](https://www.worldcubeassociation.org/regulations/). Clock is not supported.
+The limits and numbers are for the Regulations of 2 January 2027. They were compared with the version that the WCA published. Always follow the [official WCA Regulations](https://www.worldcubeassociation.org/regulations/). Clock is not supported.
 
 ## Place the points yourself
 

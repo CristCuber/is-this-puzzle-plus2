@@ -22,7 +22,7 @@ export const GUIDE = {
       ok: 'ทุกคู่ไม่เกินเกณฑ์', plus2: 'หนึ่งคู่เกินเกณฑ์ หรือเหลือ 1 move', dnf: 'สองคู่ขึ้นไปเกินเกณฑ์ เหลือเกิน 1 move หรือมีทั้งสองอย่าง',
       unsure: 'ใกล้เกณฑ์เกินกว่าจะบอกได้ ถ่ายเพิ่มจากอีกมุม หรือดูจากลูกจริง', unseen: 'ยังมีคู่ที่มองไม่เห็น กด [result.more]', other: 'มีอีกด้านของ Megaminx หรือปลาย Pyraminx ที่เบี้ยว หรือสี Megaminx ไม่เข้ากัน ดูจากลูกจริง',
     }, note: '± คือช่วงที่มุมจริงอาจต่างจากที่วัดได้ อย่างน้อย 3°', judge: 'กรรมการเป็นผู้ตัดสินทุกครั้ง' },
-    limits: { title: 'เกณฑ์ของแต่ละ puzzle', cubes: '2x2 ถึง 7x7', ud: 'Square-1 ชั้นบน/ล่าง', slash: 'Square-1 แนว /', note: 'กฎฉบับ {date} อ่านจากฉบับร่าง ยังไม่ได้เทียบกับฉบับจริง ให้ยึดกฎทางการของ WCA' },
+    limits: { title: 'เกณฑ์ของแต่ละ puzzle', cubes: '2x2 ถึง 7x7', ud: 'Square-1 ชั้นบน/ล่าง', slash: 'Square-1 แนว /', note: 'กฎฉบับ {date} เทียบกับฉบับที่ประกาศแล้ว ให้ยึดกฎทางการของ WCA' },
     place: { title: 'แอปวางจุดให้ไม่ได้', intro: 'วางเองต่อได้เลย หรือถ่ายใหม่ ให้ลูกพอดีวงและอยู่ในภาพทั้งลูก', list: [
       'เทียบเลขชั้นบนภาพ เลือก [layer.turned] ให้คู่ที่จะวัด [layer.aligned] ให้คู่ที่ตรง แล้วกด [layer.next]',
       'ลากจุดไปบนมุมจริงของลูก จุดกลมเป็นของส่วนที่ 1 จุดเหลี่ยมเป็นของส่วนที่ 2',
@@ -69,7 +69,7 @@ export const GUIDE = {
       ok: 'No pair is over the limit', plus2: 'One pair is over the limit, or 1 move is left', dnf: 'Two or more pairs are over the limit, 2 or more moves are left, or one of each',
       unsure: 'Too close to the limit to say. Add a photo from another angle, or check the real puzzle', unseen: 'A pair has not been seen yet. Tap [result.more]', other: 'Another side of a Megaminx or a tip of a Pyraminx is off, or colours on a Megaminx do not match. Check the real puzzle',
     }, note: '± is how far the real angle may be from the measured one, at least 3°', judge: 'The judge always decides' },
-    limits: { title: 'Limits for each puzzle', cubes: '2x2 to 7x7', ud: 'Square-1, top or bottom', slash: 'Square-1, slash\u00a0/', note: 'Regulations of {date}, read from the draft and not yet compared with the published version. Follow the official WCA Regulations.' },
+    limits: { title: 'Limits for each puzzle', cubes: '2x2 to 7x7', ud: 'Square-1, top or bottom', slash: 'Square-1, slash\u00a0/', note: 'Regulations of {date}, compared with the published version. Follow the official WCA Regulations.' },
     place: { title: 'The app placed no points', intro: 'Place them yourself, or take a new photo with the whole puzzle in the picture, filling the circle.', list: [
       'Compare the layer numbers on the photo. Choose [layer.turned] for the pair to measure and [layer.aligned] for a straight one, then tap [layer.next].',
       'Drag points onto real corners of the puzzle. Round points belong to part 1, square points to part 2.',

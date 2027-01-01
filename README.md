@@ -40,7 +40,7 @@
 | Square-1 ชั้นบน/ล่าง | 45° | 10f4 |
 | Square-1 แนว / | 90° | 10f4 |
 
-เป็นเกณฑ์ของกฎฉบับ 2 มกราคม 2027 ที่อ่านจาก **ฉบับร่าง** ของ WCA และยังไม่ได้เทียบกับฉบับประกาศจริง ให้ยึด[กฎทางการของ WCA](https://www.worldcubeassociation.org/regulations/)
+เป็นเกณฑ์ของกฎฉบับ 2 มกราคม 2027 เทียบกับฉบับที่ WCA ประกาศแล้ว ให้ยึด[กฎทางการของ WCA](https://www.worldcubeassociation.org/regulations/)
 
 ### แม่นแค่ไหน
 
@@ -98,7 +98,7 @@ A web app that uses a phone camera to help measure how many degrees a twisty puz
 | Square-1, top or bottom layer | 45° | 10f4 |
 | Square-1, slash / | 90° | 10f4 |
 
-These are for the Regulations of 2 January 2027, read from the WCA's **draft** and not yet compared with the published version. Follow the [official WCA Regulations](https://www.worldcubeassociation.org/regulations/).
+These are for the Regulations of 2 January 2027, compared with the version that the WCA published. Follow the [official WCA Regulations](https://www.worldcubeassociation.org/regulations/).
 
 ### How accurate is it?
 

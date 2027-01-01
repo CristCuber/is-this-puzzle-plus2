@@ -31,8 +31,12 @@ test('FR-015: the limits in the guide are the ones the app measures with, for ev
   for (const lang of LANGS) {
     const html = guideScreen(topicPage('limits'), lang);
     assert.deepEqual([...html.matchAll(/<b>(\d+)°<\/b>.*?<small>(\w+)<\/small>/g)].map((m) => `${m[1]} ${m[2]}`), LIMIT_ROWS.map(([ids, kind]) => { const { limit, rule } = limitFor(ids[0], kind); return `${limit} ${rule}`; }));
-    assert.match(html, /2027/); assert.match(html, lang === 'th' ? /ฉบับร่าง/ : /draft/);
+    assert.match(html, /2027/); assert.match(html, lang === 'th' ? /เทียบกับฉบับที่ประกาศแล้ว/ : /compared with the published version/);
   }
+});
+test('the limits are of the published Regulations: no page still says they come from a draft', () => {
+  const pages = ['README.md', 'docs/guide-th.md', 'docs/guide-en.md', 'src/guide.js', 'src/i18n.js'];
+  for (const p of pages) assert.doesNotMatch(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), /draft|ฉบับร่าง|not yet (been )?compared|ยังไม่ได้เทียบ/i, p);
 });
 test('the guides on GitHub have the same limits as the app', () => {
   for (const lang of LANGS) {
