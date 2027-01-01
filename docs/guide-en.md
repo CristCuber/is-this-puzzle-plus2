@@ -102,7 +102,7 @@ The app may not ask even though another side is off, so always check the other s
 The result shows the measured angle, its margin and what it means under the limit. Tap **Show points** to look back at what was measured.
 
 <p>
-<img src="images/en/result-ok.jpg" width="240" alt="Result: 26 degrees, within limit">
+<img src="images/en/result-ok.jpg" width="240" alt="Result: 34 degrees, within limit, and all colours in view match">
 <img src="images/en/points.jpg" width="240" alt="The points that were measured">
 </p>
 
