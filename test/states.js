@@ -14,7 +14,7 @@ export const allMoves = (puzzle) => PUZZLES[puzzle].axes.filter((a) => a.step).f
   Array.from({ length: 360 / a.step - 1 }, (_, i) => ({ name: `${a.id}/${gap}${way > 0 ? '+' : '-'}${(i + 1) * a.step}`, axis: a.id, gap, way, dir: scale(a.dir, way), cut: way * c, angle: (i + 1) * a.step * D })))));
 
 /**
- * sample(u, v) for such a puzzle. pose, gaps and option as in marks; moves: done in this order before the layers were part-turned.
+ * sample(u, v) for such a puzzle. pose, gaps and option as in marks; moves: done in this order before the layers were part-turned. back(place, normal): instead of a turn, where the piece now at a place came from.
  * light(face, block): a factor for each of red, green and blue; logo: a dark print on the middle of one face.
  */
 export function stateOf(puzzle, { option, gaps, pose }, moves = [], { light = () => [1, 1, 1], logo = null, noise = 0 } = {}) {
@@ -36,7 +36,7 @@ export function stateOf(puzzle, { option, gaps, pose }, moves = [], { light = ()
     const hit = hitAt(u, v); if (!hit) return null; if (hit.face < 0) return -1;
     if (Math.min(...axes.flatMap((a) => a.cuts.map((c) => Math.abs(dot(a.dir, hit.at) - c)))) < 0.01) return null;
     let p = hit.at, n = faces[hit.face].n;
-    for (const m of [...moves].reverse()) if (dot(m.dir, p) > m.cut) { p = rotate(p, m.dir, -m.angle); n = rotate(n, m.dir, -m.angle); }
+    for (const m of [...moves].reverse()) if (m.back) [p, n] = m.back(p, n); else if (dot(m.dir, p) > m.cut) { p = rotate(p, m.dir, -m.angle); n = rotate(n, m.dir, -m.angle); }
     return faces.reduce((k, f, i) => (dot(f.n, n) > dot(faces[k].n, n) ? i : k), 0);
   };
   const sample = (u, v) => {

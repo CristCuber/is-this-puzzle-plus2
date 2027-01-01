@@ -10,19 +10,27 @@ import { add, cross, dot, len, rotate, scale, sub } from './vec.js';
 
 // Set on photos and clips of real puzzles and on made-up states with their colour errors: see PROJECT_LOG, 2027-01-01.
 const BETTER = { minx: 0.08, other: 0.03 }, SECOND = 0.06, FITS = { minx: 0.45, other: 0.35 }; // how much better the colours have to suit one more move, a second one, and how well in the end
-const FAR = 40, GRID = 40, SHOWS = 0.35, FEW = 5, THIN = 0.15, BEAM = 6, D = Math.PI / 180;
+const FAR = 40, GRID = 40, SHOWS = 0.35, LONE = 32, STRONG = 0.7, MANY = 5, DIM = 0.01, FEW = 5, THIN = 0.15, BEAM = 6, D = Math.PI / 180, TURN = 2 * Math.PI;
+// The pieces of the outer layers of a Square-1 are wedges around its upright axis: corners of 60 degrees, edges of 30.
+const WEDGES = Array.from({ length: 4 }, (_, i) => [15, 75].map((a) => (a + 90 * i) * D)).flat();
+/** Which piece a place belongs to, and how far it is from the nearest cut. */
+function pieceAt(puzzle, p) {
+  const { axes } = PUZZLES[puzzle], heights = axes.map((a) => dot(a.dir, p)), away = axes.map((a, k) => Math.min(...a.cuts.map((c) => Math.abs(heights[k] - c)))), sides = axes.map((a, k) => a.cuts.filter((c) => heights[k] > c).length);
+  if (puzzle !== 'sq1' || sides[0] === 1) return [sides.join(), Math.min(...away)]; // the middle layer of a Square-1 has only its slash
+  const round = Math.atan2(p[1], p[0]), ahead = (a) => (((round - a) % TURN) + TURN) % TURN, piece = WEDGES.reduce((x, a, i) => (ahead(a) < ahead(WEDGES[x]) ? i : x), 0);
+  return [`${sides[0]},${piece}`, Math.min(away[0], ...WEDGES.filter((a) => Math.cos(round - a) > 0).map((a) => Math.abs(Math.sin(round - a)) * Math.hypot(p[0], p[1])))];
+}
 const kind = (table, puzzle) => table[puzzle] ?? table.other;
 
-/** Every sticker: { c: its middle, n, face, spots: places on it away from the edges, logo: in the middle of a face, where a print can be }. */
+/** Every sticker: { c: its middle, n, face, spots: places on it away from the edges, logo: in the middle of a face, where a print can be; on a Square-1 that piece is large, and most of it is seen beside a print }. */
 function stickersOf(puzzle) {
-  const { faces, axes } = PUZZLES[puzzle], out = [], reach = puzzle === 'pyram' ? 2.5 : puzzle === 'fto' ? 1.5 : 1.05;
+  const { faces } = PUZZLES[puzzle], out = [], reach = puzzle === 'pyram' ? 2.5 : puzzle === 'fto' ? 1.5 : 1.05;
   faces.forEach((f, face) => {
     const a = cross(f.n, Math.abs(f.n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]), x = scale(a, 1 / len(a)), y = cross(f.n, x), pieces = new Map();
     for (let i = -GRID; i <= GRID; i++) for (let j = -GRID; j <= GRID; j++) {
       const p = add(scale(f.n, f.d), add(scale(x, ((i + 0.31) / GRID) * reach), scale(y, ((j + 0.17) / GRID) * reach)));
       if (faces.some((g, k) => k !== face && dot(g.n, p) > g.d)) continue;
-      const heights = axes.map((q) => dot(q.dir, p)), edge = Math.min(...faces.flatMap((g, k) => (k === face ? [] : [g.d - dot(g.n, p)])), ...axes.flatMap((q, k) => q.cuts.map((c) => Math.abs(heights[k] - c))));
-      const key = axes.map((q, k) => q.cuts.filter((c) => heights[k] > c).length).join();
+      const [key, seam] = pieceAt(puzzle, p), edge = Math.min(seam, ...faces.flatMap((g, k) => (k === face ? [] : [g.d - dot(g.n, p)])));
       if (!pieces.has(key)) pieces.set(key, []);
       pieces.get(key).push({ p, edge });
     }
@@ -30,7 +38,7 @@ function stickersOf(puzzle) {
     for (const list of pieces.values()) {
       if (list.length < 12) continue;
       const c = scale(list.reduce((s, q) => add(s, q.p), [0, 0, 0]), 1 / list.length), most = Math.max(...list.map((q) => q.edge));
-      out.push({ face, n: f.n, c, spots: list.filter((q) => q.edge > 0.45 * most).map((q) => q.p), logo: len(sub(c, middle)) < 0.06 });
+      out.push({ face, n: f.n, c, spots: list.filter((q) => q.edge > 0.45 * most).map((q) => q.p), logo: puzzle !== 'sq1' && len(sub(c, middle)) < 0.06 });
     }
   });
   return out;
@@ -50,7 +58,7 @@ const known = {};
 function shapeOf(puzzle) {
   return (known[puzzle] ??= (() => {
     const stickers = stickersOf(puzzle), ways = puzzle === 'pyram' ? [1] : [1, -1]; // turning the rest of a Pyraminx is the same move
-    const moves = PUZZLES[puzzle].axes.flatMap((a) => a.cuts.flatMap((cut) => ways.flatMap((way) => Array.from({ length: 360 / a.step - 1 }, (_, k) => turn(stickers, a.dir, (s) => (dot(s.c, a.dir) - cut) * way > 0, (k + 1) * a.step * D)))));
+    const moves = PUZZLES[puzzle].axes.filter((a) => a.step).flatMap((a) => a.cuts.flatMap((cut) => ways.flatMap((way) => Array.from({ length: 360 / a.step - 1 }, (_, k) => turn(stickers, a.dir, (s) => (dot(s.c, a.dir) - cut) * way > 0, (k + 1) * a.step * D)))));
     return { stickers, moves };
   })());
 }
@@ -77,9 +85,9 @@ function inView(m, stickers, sample) {
 }
 
 const linear = (x) => { const c = x / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-/** Hue and how strong it is, with hardly anything of the shade: the sides of a puzzle get very different light. */
+/** Hue and how strong it is, with hardly anything of the shade: the sides of a puzzle get very different light. What is nearly black has no hue to speak of. */
 function tone(rgb) {
-  const [r, g, b] = rgb.map(linear), strong = 1 - Math.min(r, g, b) / (Math.max(r, g, b) + 0.004), hue = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
+  const [r, g, b] = rgb.map(linear), most = Math.max(r, g, b), strong = (1 - Math.min(r, g, b) / (most + 0.004)) * (most / (most + DIM)), hue = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b);
   return [strong * Math.cos(hue), strong * Math.sin(hue), 0.12 * Math.log(r + g + b + 0.02)];
 }
 /** 0: pieces that should share a colour do, and the others are far apart; about 1: the colours say nothing of the kind. */
@@ -89,6 +97,22 @@ function misfit(apart, label) {
   let same = 0, sames = 0; // every piece counts once, so that one wrong piece shows on a small group as well
   for (let i = 0; i < n; i++) if (mates[i]) { same += own[i] / mates[i]; sames++; }
   return (same / Math.max(1, sames) + other / Math.max(1, others)) / FAR;
+}
+
+const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
+/**
+ * Pieces far from most of those that should have their colour. tip: which ones are tips of a Pyraminx; one move turns such a piece alone, so it is never wrong for sure. lone: all of them, for shine can do that too.
+ * wrong: those in a wrong place for sure. Shine makes a piece pale, so they have a strong colour, and so have the ones they are far from, or those are many and alike: a white side.
+ */
+function strangers(apart, label, tones, tip) {
+  const n = label.length, d = (i, j) => apart[Math.max(i, j) * n + Math.min(i, j)], strong = tones.map((t) => Math.hypot(t[0], t[1]) > STRONG), lone = [], wrong = [];
+  label.forEach((c, i) => {
+    const mates = label.flatMap((x, j) => (j !== i && x === c ? [j] : [])), far = (list) => list.length > 1 && middle(list.map((j) => d(i, j))) > LONE, pale = mates.filter((j) => !strong[j]);
+    if (!far(mates)) return;
+    lone.push(i);
+    if (!tip[i] && strong[i] && (far(mates.filter((j) => strong[j])) || (pale.length >= MANY && far(pale) && middle(pale.flatMap((a) => pale.flatMap((b) => (b < a ? [d(a, b)] : [])))) < LONE / 2))) wrong.push(i);
+  });
+  return { lone, wrong };
 }
 
 /** Whether the part above a gap is further round than its limit, when it is read as k whole steps further on. */
@@ -106,14 +130,14 @@ function over(m, gap, k, step) {
  *   match: { [gap]: { a, b } }, places [u, v] above and below a gap that share a colour although not everything does }
  */
 export function movesLeft(m, sample, { without = [] } = {}) {
-  if (m.puzzle === 'sq1' || !canMark(m)) return null; // a Square-1 changes its shape
+  if (!canMark(m)) return null;
   const { puzzle } = m, { stickers, moves } = shapeOf(puzzle), { dir, cuts: at, step } = axisOf(puzzle, axisOptions(puzzle)[m.option].axis), part = puzzle === 'minx', answer = (left, more = {}) => ({ left, spots: [], part, round: null, match: {}, ...more });
   const view = inView(m, stickers, sample).filter((q) => !without.some((d) => dot(stickers[q.i].c, d) > PUZZLES[puzzle].axes[0].cuts[0])), n = view.length;
   if (n < FEW) return answer('unclear');
   const tones = view.map((q) => tone(q.rgb)), apart = new Float64Array(n * n), much = kind(BETTER, puzzle);
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) apart[i * n + j] = Math.min(FAR, 55 * len(sub(tones[i], tones[j])));
   // The part that is off may have been paired with the wrong side: it can also be whole steps further round. Too little of a Megaminx shows to tell.
-  const same = stickers.map((_, i) => i), rounds = [{ round: null, map: same }, ...(part ? [] : cuts(m).flatMap((gap) => Array.from({ length: 360 / step - 1 }, (_, i) => ({ round: { gap, k: i + 1 }, map: turn(stickers, dir, (s) => dot(s.c, dir) > at[gap], (i + 1) * step * D) }))))];
+  const same = stickers.map((_, i) => i), rounds = [{ round: null, map: same }, ...(part || !step ? [] : cuts(m).flatMap((gap) => Array.from({ length: 360 / step - 1 }, (_, i) => ({ round: { gap, k: i + 1 }, map: turn(stickers, dir, (s) => dot(s.c, dir) > at[gap], (i + 1) * step * D) }))))];
   const suits = (from, { round, map }) => { const label = view.map((q) => stickers[from[map[q.i]]].face); return { cost: misfit(apart, label), label, round, from }; }, least = (list) => list.reduce((a, b) => (b.cost < a.cost ? b : a));
   const none = rounds.map((r) => suits(same, r)), one = rounds.map((r) => least(moves.map((from) => suits(from, r)))), top = least([...none, ...one]).cost, near = (x) => x.cost <= top + much;
   let best;
@@ -126,8 +150,9 @@ export function movesLeft(m, sample, { without = [] } = {}) {
     const two = least(begin.flatMap(({ from, round }) => { const r = rounds.find((x) => x.round === round); return moves.flatMap((x) => [suits(same.map((i) => from[x[i]]), r), suits(same.map((i) => x[from[i]]), r)]); }));
     best = two.cost < best.cost - SECOND ? { ...two, left: 'more' } : { ...best, left: 'one' };
   }
-  if (best.cost > kind(FITS, puzzle)) return answer('unclear');
-  const { left, label, round } = best;
+  const { label, round } = best, { lone, wrong } = best.left === 'more' || part ? { lone: [], wrong: [] } : strangers(apart, label, tones, view.map((q) => puzzle === 'pyram' && PUZZLES.pyram.axes.some((a) => dot(stickers[q.i].c, a.dir) > a.cuts[0]))); // on a solved puzzle a piece was 26 away at most, one in a wrong place about 40; the colours of a Megaminx are too much alike for this
+  if (!wrong.length && (lone.length || best.cost > kind(FITS, puzzle))) return answer('unclear');
+  const left = wrong.length ? 'more' : best.left; // no single move brings one piece alone to another side
   if (left === 'none') return answer(round ? 'unclear' : 'none'); // shine makes two sides look alike, so this alone is no reason to doubt how a person paired the layers
   // on every side, the pieces that are not of the colour most of it has
   const most = new Map();
@@ -142,7 +167,7 @@ export function movesLeft(m, sample, { without = [] } = {}) {
     }
     if (found) match[gap] = { a: found.a, b: found.b };
   });
-  return answer(left, { round, match, spots: view.filter((q, i) => label[i] !== main.get(q.face)).map(({ u, v }) => ({ u, v })) });
+  return answer(left, { round, match, spots: view.filter((q, i) => label[i] !== main.get(q.face) || wrong.includes(i)).map(({ u, v }) => ({ u, v })) });
 }
 /** With a move left the sides to compare are mixed: the marks with the part that is off read from the side its colours belong to. */
 export function paired(m, sample) {

@@ -119,7 +119,7 @@ The app compares the colours of every piece in the photo by itself and says on t
 
 - **Megaminx:** not all sides can be seen. If colours do not match, the result is **Not final**.
 - **Pyraminx:** if another tip is off too, the app outlines it in yellow. The result is **Not final**, because the angle of that tip is not measured.
-- **Square-1:** colours are not checked yet.
+- **Square-1:** show two of its sides. Red and orange are close, so with only one side in view the app may miss a layer that is half a turn round.
 
 ## Read the result
 

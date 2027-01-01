@@ -5,9 +5,10 @@ import { axisOptions } from '../src/pose.js';
 import { movesLeft, paired, settled } from '../src/solved.js';
 import { compare } from '../src/compare.js';
 import { poseOf } from './draw.js';
-import { allMoves, stateOf } from './states.js';
+import { rotate } from '../src/vec.js';
+import { allMoves, paintOf, stateOf } from './states.js';
 
-const ALL = ['222', '333', '444', '555', '666', '777', 'skewb', 'fto', 'pyram', 'minx'], SURE = ALL.filter((p) => p !== 'minx');
+const ALL = ['222', '333', '444', '555', '666', '777', 'skewb', 'fto', 'sq1', 'pyram', 'minx'], SURE = ALL.filter((p) => p !== 'minx');
 /** Marks as a person has confirmed them, and the colours that go with them. */
 function shot(puzzle, moves, { twist = 25, option = 0, gap = null, ...look } = {}) {
   const o = axisOptions(puzzle)[option], g = gap ?? (puzzle === 'pyram' ? 1 : o.nearGap(M.newMarks(puzzle).gaps.length)), pose = poseOf(puzzle, option, [g], { twists: [twist] });
@@ -65,8 +66,62 @@ test('FR-032: a tip that is off by itself is left out', () => {
   const s0 = shot('pyram', []), tip = allMoves('pyram').find((m) => m.gap === 0 && m.axis !== s0.axis && seen(shot('pyram', [m]), s0)), s = shot('pyram', [tip]);
   assert.equal(read(s).left, 'one'); assert.equal(movesLeft(s.marks, s.sample, { without: [tip.dir] }).left, 'none');
 });
-test('FR-033: a Square-1, or a photo without measured points, is not read', () => {
-  assert.equal(movesLeft(M.newMarks('sq1'), () => [128, 128, 128]), null);
+const slashShot = (moves, twist, look) => shot('sq1', moves, { option: axisOptions('sq1').findIndex((o) => o.axis === 'slash0'), gap: 0, twist, ...look });
+const U = (k) => allMoves('sq1').filter((m) => m.gap === 0 && m.way > 0)[k - 1], D = (k) => allMoves('sq1').filter((m) => m.gap === 1 && m.way < 0)[k - 1];
+test('FR-033: a Square-1 that is off along its slash: a layer that is whole steps round is a move left, both layers are two', () => {
+  for (const twist of [40, -60]) {
+    assert.equal(read(slashShot([], twist)).left, 'none', `${twist}`);
+    for (const m of [U(1), U(3), D(1), D(3)]) { const r = read(slashShot([m], twist)); assert.equal(r.left, 'one', `${twist} ${m.name}`); assert.ok(r.spots.length); }
+  }
+  for (const [a, b] of [[1, 1], [2, 1], [3, 3]]) assert.equal(read(slashShot([U(a), D(b)], 40)).left, 'more', `${a} ${b}`);
+  for (const [a, b] of [[1, 3], [3, 1]]) assert.ok(['more', 'unclear'].includes(read(slashShot([U(a), D(b)], 40)).left), `${a} ${b}: both the same way round, so only the middle layer looks wrong`);
+});
+test('FR-033: a Square-1 with its bottom layer off and the top one a quarter round: one move left, and the bottom keeps its own angle', () => {
+  for (const twist of [25, -20]) for (const k of [1, 3]) {
+    const s = shot('sq1', [U(k)], { gap: 1, twist }), m = paired(s.marks, s.sample), a = ((m.pose.turns[0] - m.pose.turns[1]) * 180) / Math.PI;
+    assert.equal(movesLeft(m, s.sample).left, 'one', `${twist} ${k}`); assert.ok(Math.abs(Math.abs((((a + 180) % 360) + 360) % 360 - 180) - Math.abs(twist)) < 3, `${twist} ${k}: ${a}`);
+  }
+});
+test('FR-030: one piece that is white with shine is no piece in a wrong place', () => {
+  const s = shot('333', []), side = []; for (let u = -0.4; u < 0.4; u += 0.01) for (let v = -0.4; v < 0.4; v += 0.01) { const c = s.colourAt(u, v); if (c !== null && c >= 0 && Math.abs(s.faceAt(u, v) - 1.5) < 2) side.push([u, v]); }
+  const piece = (u, v) => movesLeft(s.marks, (x, y) => (Math.hypot(x - u, y - v) < 0.05 ? [235, 225, 232] : s.sample(x, y)));
+  const all = few(side, 12).map(([u, v]) => piece(u, v).left); assert.ok(all.every((x) => ['none', 'unclear'].includes(x)), all.join()); assert.ok(all.includes('unclear'), all.join());
+});
+test('FR-030: one coloured piece on a white side is in a wrong place', () => {
+  const s = shot('333', []); let at = null; for (let u = -0.4; u < 0.4; u += 0.01) for (let v = -0.4; v < 0.4; v += 0.01) if (!at && s.faceAt(u, v) === 4 && [0, 0.02, -0.02].every((x) => s.colourAt(u + x, v) === 4 && s.colourAt(u, v + x) === 4)) at = [u, v];
+  const r = movesLeft(s.marks, (u, v) => (s.faceAt(u, v) === 4 && Math.hypot(u - at[0], v - at[1]) < 0.06 ? [25, 75, 180] : s.sample(u, v)));
+  assert.equal(r.left, 'more'); assert.ok(r.spots.some((q) => Math.hypot(q.u - at[0], q.v - at[1]) < 0.08));
+});
+test('FR-032: a tip of a Pyraminx that looks wrong by itself is one piece that one move can bring there, never more than one move, and never matching', () => {
+  const s0 = shot('pyram', []); let tried = 0;
+  for (const tip of allMoves('pyram').filter((m) => m.gap === 0 && m.axis !== s0.axis)) for (const paint of [[30, 60, 160], [20, 135, 50], [190, 30, 45]]) {
+    const moved = shot('pyram', [tip]); if (!seen(moved, s0)) continue; // at the back
+    const sample = (u, v) => (moved.colourAt(u, v) !== s0.colourAt(u, v) && moved.colourAt(u, v) >= 0 ? paint : s0.sample(u, v)); // part-turned, and not found: one colour on all of it
+    tried++; let wrong = 0; for (let u = -0.4; u < 0.4; u += 0.01) for (let v = -0.4; v < 0.4; v += 0.01) if (sample(u, v) === paint && `${paintOf('pyram')[s0.colourAt(u, v)]}` !== `${paint}`) wrong++;
+    const { left } = movesLeft(s0.marks, sample); assert.ok((wrong ? ['one', 'unclear'] : ['none']).includes(left), `${tip.name} ${paint}: ${left}`); // it can be painted the very colour it has
+  }
+  assert.ok(tried >= 3);
+});
+/** The colours with two pieces of the top layer changed over, `wide` degrees each, by their angle around the puzzle. */
+const swapped = (from, to, wide, low) => ({ back: (p, n) => { const a = (Math.atan2(p[1], p[0]) * 180) / Math.PI, in_ = (c) => Math.abs(((((a - c) % 360) + 540) % 360) - 180) < wide / 2, by = p[2] < low ? 0 : in_(from) ? to - from : in_(to) ? from - to : 0; return [p, n].map((v) => rotate(v, [0, 0, 1], (by * Math.PI) / 180)); } });
+test('FR-030: two pieces changed over are more than one move left, with circles on them', () => {
+  for (const [name, make, low, corner, edge] of [['sq1', (m) => shot('sq1', m), 1 / 3, 60, 30], ['sq1 slash', (m) => slashShot(m, 40), 1 / 3, 60, 30], ['333', (m) => shot('333', m), 1 / 3, 53, 37]]) {
+    const base = make([]); let all = 0;
+    for (const [a, b] of [[0, 90], [90, 180], [180, 270], [270, 360], [45, 135], [135, 225], [225, 315], [315, 405]]) {
+      const s = make([swapped(a, b, a % 90 ? corner : edge, low)])
+      let other = 0; for (let u = -0.4; u < 0.4; u += 0.005) for (let v = -0.4; v < 0.4; v += 0.005) { const c = s.colourAt(u, v); if (c !== null && c >= 0 && c !== base.colourAt(u, v)) other++; }
+      if (other < 60) continue; // at the back, or only a sliver
+      const r = read(s); all++; // three pieces of three colours on a side: all of them are circled
+      assert.equal(r.left, 'more', `${name} ${a}-${b}`); assert.ok(r.spots.some((q) => s.colourAt(q.u, q.v) !== base.colourAt(q.u, q.v)), `${name} ${a}-${b}: circles`);
+    }
+    assert.ok(all >= 3, `${name}: ${all}`);
+  }
+});
+test('FR-033: a Square-1 in the light of a room, with a different light on every side', () => {
+  const look = { noise: 0.08, light: (f) => { const k = 0.5 + 0.1 * ((f * 3) % 6); return [k * 1.08, k, k * 0.85]; } };
+  for (const twist of [25, -30]) { assert.equal(read(shot('sq1', [], { twist, ...look })).left, 'none'); for (const k of [1, 2, 3]) assert.equal(read(shot('sq1', [D(k)], { twist, ...look })).left, 'one', `${twist} ${k}`); }
+});
+test('FR-030: a photo without measured points is not read', () => {
   const m = M.newMarks('333', null); assert.equal(movesLeft({ ...m, gaps: m.gaps.map(() => 'aligned') }, () => [128, 128, 128]), null);
 });
 
