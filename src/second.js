@@ -1,4 +1,4 @@
-// Sides of a Megaminx that do not touch can both be off, and only one of them is measured. This looks for another one:
+// Sides of a Megaminx that do not touch can both be off, and so can the tips of a Pyraminx; only one axis is measured. This looks for another one that is off:
 // every other side is tried turned and not turned, and each time the whole puzzle settles on the edges in the photo again.
 import { distance, edgeMap, strokes } from './edges.js';
 import { solveLinear } from './fit.js';
@@ -6,12 +6,15 @@ import { axisOptions, inside, startPose, withSeams } from './pose.js';
 import { PUZZLES, axisOf } from './puzzles.js';
 import { add, dot, len, rotate, scale } from './vec.js';
 
-const SEVERAL = ['minx'];
+// what: the sides to try; stays: the layer that does not turn; layer: the one a side is; guesses, least and most in degrees; shown: how much of it has to be in view, next to the size of the puzzle; fits: how close its own lines have to be (a tip is small, so a little shine on it counts for much)
+const SEVERAL = {
+  minx: { what: () => true, stays: 1, layer: (s) => (s.first ? 0 : 2), guesses: [-33, -22, 22, 33], least: 8, most: 72, shown: 0.4, fits: 0.3 },
+  pyram: { what: (s) => s.gap === 0, stays: 2, layer: (s) => s.gap, guesses: [-50, -30, 30, 50, 70], least: 20, most: 120, shown: 0.1, fits: 0.42 },
+};
 const TOUCH = 0.3, ACROSS = -0.9; // cosines: sides closer than this share pieces; the one across is on the same axis and has its own gap
 // Set on 14 photos of one real puzzle and checked on drawn ones: see PROJECT_LOG.
-const BETTER = 0.01, FITS = 0.3, GAIN = 0.08; // turned fits this much better as a whole, this well on the side itself, and there this much better: a side seen from its edge gains little
-const LEAST = 8, SMALL = 0.4; // degrees; how much of the side has to be in view, next to the size of the puzzle
-const GUESSES = [-33, -22, 22, 33], ALIGNED = [0.014, 0.007], LOOSE = [0.022, 0.011, 0.006], NEAR = 0.007; // parts of the long side, for a puzzle of the usual size
+const BETTER = 0.01, GAIN = 0.08; // turned fits this much better as a whole, and on the side itself this much better: a side seen from its edge gains little
+const ALIGNED = [0.014, 0.007], LOOSE = [0.022, 0.011, 0.006], NEAR = 0.007; // parts of the long side, for a puzzle of the usual size
 const EVERY = 0.01, FINE = 0.006, ALONG = 0.003, STEPS = 7, TRIES = 4, H = 1e-4, HINGE = 7, D = Math.PI / 180;
 
 const sizeOf = (pose) => (2 * pose.f) / pose.t[2];
@@ -89,32 +92,35 @@ function settle(at, puzzle, from, sides, angles, { held, reaches, big }) {
 /**
  * Whether another side is off as well, on a photo where one has been measured.
  * map: from edgeMap; gaps: where the outline is split; pose: where it lies, with a turn for every part.
- * null, or { dir: the side, out of the puzzle; angle: roughly, in degrees; faces: its outline, over: what covers it;
+ * null, or { dir: the side, out of the puzzle; angle: roughly, in degrees; dirs: all tips that are off, or only that side; faces: their outline, over: what covers them;
  *   fit: how far all the lines are from edges now, 0 to 1; pose: the given one, settled together with this side }
  */
 export function secondOn(map, { puzzle, option, gaps, pose }) {
-  if (!SEVERAL.includes(puzzle)) return null;
+  const how = SEVERAL[puzzle];
+  if (!how) return null;
   const id = axisOptions(puzzle)[option].axis, { dir } = axisOf(puzzle, id), all = sidesOf(puzzle), at = distance(map), big = sizeOf(pose) / (0.95 * sizeOf(startPose(puzzle, axisOptions(puzzle)[option], gaps)));
-  const turnOf = (layer) => pose.turns[gaps.filter((g) => g < layer).length], stays = turnOf(1), back = (v) => rotate(v, dir, -stays); // the part between the two cuts of this axis stays
+  const turnOf = (layer) => pose.turns[gaps.filter((g) => g < layer).length], stays = turnOf(how.stays), back = (v) => rotate(v, dir, -stays); // on a Megaminx the part between the two cuts of this axis stays, on a Pyraminx the large one
   const body = { right: back(pose.right), down: back(pose.down), fwd: back(pose.fwd), f: pose.f, t: pose.t };
-  const known = all.filter((s) => s.axis === id && gaps.includes(s.gap)).map((s) => ({ ...s, angle: turnOf(s.first ? 0 : 2) - stays })).filter((s) => Math.abs(s.angle) > 1e-6);
+  const known = all.filter((s) => s.axis === id && gaps.includes(s.gap)).map((s) => ({ ...s, angle: turnOf(how.layer(s)) - stays })).filter((s) => Math.abs(s.angle) > 1e-6);
   if (!known.length) return null;
-  let best = null;
-  for (const side of all) {
+  const found = [];
+  for (const side of all.filter(how.what)) {
+    let best = null;
     if (known.some((k) => { const m = dot(k.dir, side.dir); return m > TOUCH || m < ACROSS; })) continue;
     const sides = [...known, side], angles = known.map((k) => k.angle), still = settle(at, puzzle, body, sides, [...angles, 0], { held: true, reaches: ALIGNED, big });
-    for (const guess of GUESSES) {
+    for (const guess of how.guesses) {
       const x = settle(at, puzzle, body, sides, [...angles, guess * D], { held: false, reaches: LOOSE, big }), angle = x.angles.at(-1) / D, better = still.all - x.all;
-      if (Math.abs(angle) < LEAST || Math.abs(angle) > 72 - LEAST || x.seen < SMALL * sizeOf(x.pose) || better < BETTER || x.own > FITS || still.own - x.own < GAIN) continue;
+      if (Math.abs(angle) < how.least || Math.abs(angle) > how.most - how.least || x.seen < how.shown * sizeOf(x.pose) || better < BETTER || x.own > how.fits || still.own - x.own < GAIN) continue;
       if (!best || better > best.better) best = { better, angle, side, sides, pose: x.pose, angles: x.angles, fit: x.all };
     }
+    if (best) found.push(best);
   }
-  if (!best) return null;
-  const mine = parts(puzzle, best.pose, best.sides, best.angles).at(-1), plain = (list) => list.map(({ points }) => ({ points: points.map(({ u, v }) => ({ u, v })) }));
-  // told like the given pose: the last part has no turn of its own
-  const turned = (layer) => { const i = known.findIndex((k) => (k.first ? 0 : 2) === layer); return i < 0 ? 0 : best.angles[i]; }, layers = [0, ...gaps.map((g) => g + 1)], end = turned(layers.at(-1)), on = (v) => rotate(v, dir, end);
+  if (!found.length) return null;
+  const best = found.reduce((a, b) => (b.better > a.better ? b : a)), drawn = (puzzle === 'pyram' ? found : [best]).map((x) => ({ dir: x.side.dir, ...parts(puzzle, x.pose, x.sides, x.angles).at(-1) })), plain = (list) => list.map(({ points }) => ({ points: points.map(({ u, v }) => ({ u, v })) }));
+  // told like the given pose: the last part has no turn of its own; layers: the last one of every part
+  const turned = (layer) => { const i = known.findIndex((k) => how.layer(k) === layer); return i < 0 ? 0 : best.angles[i]; }, layers = [...gaps, PUZZLES[puzzle].axes.find((a) => a.id === id).cuts.length], end = turned(layers.at(-1)), on = (v) => rotate(v, dir, end);
   const settled = { ...pose, ...best.pose, right: on(best.pose.right), down: on(best.pose.down), fwd: on(best.pose.fwd), turns: layers.map((n) => turned(n) - end) };
-  return { fit: best.fit, pose: settled, dir: best.side.dir, angle: best.angle, faces: plain(mine.faces.filter((f) => f.face !== null)), over: plain(mine.over) };
+  return { fit: best.fit, pose: settled, dir: best.side.dir, angle: best.angle, dirs: drawn.map((x) => x.dir), faces: plain(drawn.flatMap((x) => x.faces.filter((f) => f.face !== null))), over: plain(drawn.flatMap((x) => x.over)) };
 }
 /** picture: { data, width, height }, as for findPuzzle. */
-export const secondSide = (picture, task) => (SEVERAL.includes(task.puzzle) ? secondOn(edgeMap(picture, 1), task) : null);
+export const secondSide = (picture, task) => (task.puzzle in SEVERAL ? secondOn(edgeMap(picture, 1), task) : null);

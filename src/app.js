@@ -12,11 +12,12 @@ import { labelSpots } from './labels.js';
 import { needs, otherView, spotByColour, wayToMove } from './hint.js';
 import { canCatch, sureEnough, tasksFor, watch } from './live.js';
 import * as M from './marks.js';
-import { canAdd, layerNames, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
+import { canAdd, colourRow, layerNames, leftOf, nextPhoto, otherMeans, readMarks, summarise } from './result.js';
 import { firstPuzzle } from './puzzles.js';
 import { keepNew } from './renew.js';
 import { RULES } from './rules.js';
 import { sketch } from './sketch.js';
+import { movesLeft, paired, settled } from './solved.js';
 import { wayPicture } from './way.js';
 import { lastResult, restAfter } from './slip.js';
 import { startPicture } from './start-picture.js';
@@ -33,7 +34,7 @@ const app = document.getElementById('app'), $ = (s) => app.querySelector(s), $$ 
 const recall = (key) => { try { return localStorage.getItem(`is-this-plus2-${key}`); } catch { return null; } }; // private window: just not remembered
 const remember = (key, value) => { try { localStorage.setItem(`is-this-plus2-${key}`, value); } catch { /* not remembered */ } };
 const state = { screen: 'start', lang: firstLanguage(recall('lang'), navigator.languages), puzzle: firstPuzzle(recall('puzzle')), photo: null, marks: null, view: null, camera: null, message: null, bad: null, gapAt: 0, held: null,
-  shots: [],   // finished photos: { photo, marks, reading, other: 'off' or 'aligned' when a person was asked about another side }
+  shots: [],   // finished photos: { photo, marks, reading, other: 'off' or 'aligned' when a person was asked about another side, colours: what movesLeft says, tips: of a Pyraminx that are off as well, from secondSide, hand: 'none' or 'one' when a person has put the colours right }
   at: null,    // the finished photo being looked at
   slot: null,  // where a photo that is open for changes goes back to
   undo: null,  // that photo as it was in the result
@@ -58,7 +59,11 @@ const rest = restAfter({ changed: (on) => app.classList.toggle('rest', on) }); /
 const last = lastResult(freePhoto); // the result before this puzzle, until its first photo
 const t = (key, values) => translate(state.lang, key, values);
 const pairName = (k) => pairText(state.lang, k, M.pairNames(state.shots[0].marks) ?? layerNames(state.shots[0].marks));
-const summary = () => summarise(state.shots.map((s) => s.reading), { other: state.shots.some((s) => s.other === 'off') });
+/** Tips of a Pyraminx that are off as well; at most the number on one photo, as two photos can show the same one. */
+const tipsOff = () => Math.max(0, ...state.shots.map((s) => s.tips?.dirs.length ?? 0));
+const summary = () => summarise(state.shots.map((s) => s.reading), { other: tipsOff() || state.shots.some((s) => s.other === 'off'), left: leftOf(state.shots) });
+/** The pieces to circle on the photo that shows: those that do not match, unless a person said that is wrong. */
+const circled = () => (state.shots.some((s) => s.hand) ? [] : state.shots[state.at]?.colours?.spots ?? []);
 /** Every measurement on every photo, to look back at: [{ at, pair }]. */
 const measurements = () => state.shots.flatMap((s, at) => s.reading.pairs.filter((p) => p.seen && !p.byEye).map((pair) => ({ at, pair })));
 
@@ -111,6 +116,12 @@ function firstPhoto() {
 }
 
 const sideButtons = (text) => `<div class="sides"><button data-do="side" data-by="-1" aria-label="${t('layer.before')}">${arrow('M14 4L7 11L14 18')}</button><p role="status">${text}</p><button data-do="side" data-by="1" aria-label="${t('layer.after')}">${arrow('M8 4L15 11L8 18')}</button></div>`;
+
+/** What the app read from the colours, with a link for when it is wrong. */
+function coloursRow(left) {
+  const { text, strong, link, is } = colourRow(left, { hand: state.shots.find((s) => s.hand)?.hand, part: state.shots.some((s) => s.colours?.part), circled: circled().length > 0 }), said = t(text);
+  return `<li class="left">${strong ? `<strong>${said}</strong>` : `<span>${said}</span>`}${link ? `<button class="fix" data-do="moves" data-is="${is}">${t(link)}</button>` : ''}</li>`;
+}
 
 const SCREENS = {
   start: () => `<section class="screen start">${langButton()}<p class="version">${t('start.version', { n: RELEASE })}</p>
@@ -177,7 +188,7 @@ const SCREENS = {
       <div class="actions"><button class="side" data-do="answer" data-is="aligned">${t('other.aligned')}</button><button class="main" data-do="answer" data-is="off">${t('other.off')}</button></div></div></section>`,
 
   result: () => {
-    const s = summary(), row = s.rows.find((r) => r.k === state.pick), split = s.kind === 'unsure', other = s.kind === 'other', open = split || s.kind === 'unseen' || (other && canAdd(s));
+    const s = summary(), row = s.rows.find((r) => r.k === state.pick), split = s.kind === 'unsure', other = s.kind === 'other', tips = tipsOff(), side = state.shots.some((x) => x.other === 'off'), left = leftOf(state.shots), open = split || s.kind === 'unseen' || (other && canAdd(s));
     const others = s.rows.filter((r) => r.state === 'aligned'), text = (r) => t(`row.${r.state}`, { pair: pairName(r.k), limit: r.limit }), many = s.rows.filter((r) => r.band !== null).length > 1;
     const line = (r) => {
       if (r.band === null) return `<li>${text(r)}</li>`;
@@ -185,7 +196,8 @@ const SCREENS = {
       return many ? `<li><button data-do="pair" data-k="${r.k}" aria-pressed="${r.k === state.pick}">${label}</button></li>` : `<li><strong>${label}</strong></li>`;
     };
     const rows = [...s.rows.filter((r) => r.state !== 'aligned' || others.length === 1).map(line), ...(others.length > 1 ? [`<li>${t('row.others', { n: others.length })}</li>`] : []),
-      ...(other ? [`<li><strong>${t('other.row')}</strong></li>`] : s.kind !== 'dnf' && M.manySides(state.marks) ? [`<li><strong>${t('other.only')}</strong></li>`] : [])];
+      ...(tips ? [`<li><strong>${t(state.shots[state.at].tips ? 'tip.row' : 'tip.row.away')}</strong></li>`] : side ? [`<li><strong>${t('other.row')}</strong></li>`] : s.kind !== 'dnf' && M.manySides(state.marks) ? [`<li><strong>${t('other.only')}</strong></li>`] : []), coloursRow(left)];
+    const means = otherMeans(s), look = [...(tips ? [`tip.${means}`] : side ? [`other.${means}`] : []), ...(left === 'maybe' ? [`left.look.${means}`] : [])].map((k) => `<p>${t(k, { limit: s.rows[0].limit })}</p>`).join('');
     const wide = row && Math.round(row.angle) > 99 ? 'wide' : '';
     const head = `<div class="head ${wide}">${row ? `<p class="angle">${Math.round(row.angle)}°<small>± ${Math.ceil(row.band - 0.05)}°</small></p>` : ''}<h1 tabindex="-1">${t(`result.${s.kind}`)}</h1></div>`;
     const rules = `<p>${t('result.rules', { rules: s.rules.join(', '), date: dateText(state.lang, RULES.date).replaceAll(' ', '\u00a0') })}</p>`, note = `<p class="aid">${t('result.note')}</p>`;
@@ -195,7 +207,7 @@ const SCREENS = {
     return `<section class="screen result ${s.kind} ${split ? `from-${s.possible[0]}` : ''}">${langButton()}${stage()}
       <div class="sheet">${head}<ul class="rows">${rows.join('')}</ul>
         ${split ? `<p>${t('result.cross')}</p>${rules}<p class="maybe">${word(s.possible.slice(0, 1))}</p></div><div class="sheet other ${s.possible.length > 2 ? 'long' : ''}"><p class="maybe">${word(s.possible.slice(1))}</p>${note}${actions}`
-    : other ? `${may}<p>${t(`other.${otherMeans(s)}`, { limit: s.rows[0].limit })}</p>${rules}${note}${actions}`
+    : other ? `${may}${look}${rules}${note}${actions}`
     : s.kind === 'unseen' ? `<p>${t('result.missing')}</p>${may}${rules}${note}${actions}`
       : `${rules}${note}${actions}`}</div></section>`;
   },
@@ -306,6 +318,7 @@ async function usePhoto(blob, { aimed = false, place = null, guided = null, caug
 }
 /** Shows the points the app placed. On an added photo the layers get the numbers of the first; where that is not clear a person says so first. False: they are no use. */
 function checkPlaced(marks) {
+  if (marks) marks = paired(marks, sample);
   const n = marks && (marks.plan ? M.numbered(marks) : { marks });
   if (!n || n.why === 'other') return false;
   state.marks = n.marks ?? marks; state.view = null; show(n.marks ? 'mark' : 'layer'); return true;
@@ -323,11 +336,11 @@ function smaller(img, w, h, size) {
   const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
   return { data, width, height };
 }
-/** While a person checks the colours, the app looks whether another side is off too. */
+/** While a person checks the colours, the app looks whether another side, or a tip, is off too. */
 function lookForOther() {
   state.other?.stop(); state.other = null;
   const { photo, marks } = state;
-  if (!M.manySides(marks) || !M.canMark(marks) || state.shots.some((s) => s.other === 'off')) return;
+  if (!(M.hasTips(marks) || (M.manySides(marks) && !state.shots.some((s) => s.other === 'off'))) || !M.canMark(marks)) return;
   const other = { photo, stop: () => {}, found: null };
   state.other = other;
   other.done = (async () => {
@@ -353,22 +366,22 @@ function dropPhoto() {
 }
 /** Clears the table for the next puzzle; the result can still be brought back. */
 function setAside() { const { shots, puzzle, pick } = state; dropPhoto(); last.keep({ shots, puzzle, pick }); Object.assign(state, { shots: [], at: null, slot: null, plan: null, guide: null, pick: null, step: 0 }); }
-/** The person has confirmed the points and colours on this photo. Another side that seems off is asked about before any result. */
+/** The person has confirmed the points and colours on this photo. Another side that seems off is asked about before any result; a tip is only pointed out on it. */
 async function finish() {
   const { other, photo } = state;
   if (other?.photo === photo) {
     $$('.actions button').forEach((b) => { b.disabled = true; });
     await other.done;
     if (state.other !== other) return; // a person went back meanwhile
-    if (other.found) { state.view = null; show('other'); return; }
+    if (other.found && !M.hasTips(state.marks)) { state.view = null; show('other'); return; }
   }
-  complete();
+  complete(null, other?.photo === photo ? other.found : null);
 }
-function complete(answer = null) {
+function complete(answer = null, tips = null) {
   const reading = readMarks(state.marks, state.photo.w, state.photo.h);
   if (!reading.ok) { refuse(reading); return; }
   last.forget();
-  const shot = { photo: state.photo, marks: state.marks, reading, other: answer };
+  const shot = { photo: state.photo, marks: state.marks, reading, other: answer, tips, colours: settled(movesLeft(state.marks, sample, { without: tips?.dirs })) };
   state.shots.splice(state.slot ?? state.shots.length, 0, shot);
   Object.assign(state, { slot: null, undo: null, plan: null, pick: null, other: null });
   show('result');
@@ -455,7 +468,7 @@ function drawBar({ d, gap, angle, off, limit }) {
 const drawMeasure = (now) => (now.flat ? drawBar(now) : drawDial(now));
 /** Shows the dial as large as fits above the sheet. */
 function frameDial(size) {
-  const now = dialNow(), { photo, marks } = state, spots = M.outline(marks).flatMap((f) => f.points);
+  const now = dialNow(), { photo, marks } = state, spots = [...M.outline(marks), ...(state.screen === 'result' ? state.shots[state.at].tips?.faces ?? [] : [])].flatMap((f) => f.points);
   if (now && !now.flat) for (let a = 0; a <= 180; a += 10) spots.push(now.d.at(now.d.outer * (Math.abs(a - now.limit) < 10 ? 1.22 : 1.03), a));
   const xs = spots.map((q) => q.u * photo.long + photo.w / 2), ys = spots.map((q) => q.v * photo.long + photo.h / 2);
   const free = now?.flat ? (({ y, top }) => ({ t: top, b: y - 40 }))(barBox(size)) : { t: 70, b: size.h - (state.screen === 'result' ? SLANT - 14 : 40) };
@@ -501,7 +514,10 @@ const spanOf = (faces) => { const { l, r, t: top, b } = boxOf(faces); return Mat
 function boxOf(faces) { const { w, h, long } = state.photo, xs = faces.flatMap((f) => f.points.map((q) => q.u * long + w / 2)), ys = faces.flatMap((f) => f.points.map((q) => q.v * long + h / 2)); return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; }
 /** The circles with their letters, as they are in the list below the photo. */
 const circle = (q) => { const [x, y] = onStage(q); return `<g class="pair-mark"><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${C.ink}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#fff" stroke-width="3.5"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" stroke="${C.ink}" stroke-width="4" paint-order="stroke">${q.letter}</text></g>`; };
-const comparePairs = () => { state.pairs = state.marks.auto && M.needsColours(state.marks) ? compare(state.marks, sample, state.view ? { apart: ROOM / (state.view.scale * state.photo.long) } : {}) : null; };
+const comparePairs = () => { state.pairs = state.marks.auto && M.needsColours(state.marks) ? compare(state.marks, sample, { only: matching(), ...(state.view ? { apart: ROOM / (state.view.scale * state.photo.long) } : {}) }) : null; };
+/** With a move left not all of a side has its colour: the places that do. Read once for marks that stay as they are. */
+const matches = new WeakMap();
+function matching() { if (!matches.has(state.marks)) { const read = movesLeft(state.marks, sample); matches.set(state.marks, read && !read.round ? read.match : {}); } return matches.get(state.marks); }
 /** The numbers and circles stay at one place on the photo until a point is let go. */
 function placeLabels() {
   state.labels = [];
@@ -520,6 +536,16 @@ function fitStage() {
   if (state.screen === 'result' || state.screen === 'points') { if (!state.view || state.view.stage.w !== size.w || state.view.stage.h !== size.h) state.view = frameDial(size); return; }
   state.view = state.view ? refitView(state.view, size) : fitView(state.photo, size);
 }
+/** What is off as well and was not measured, in yellow. */
+function drawOther({ faces, over }) {
+  const all = faces.map((f) => path(f.points, onStage)).join('');
+  return `<mask id="o" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${over.map((f) => `<path d="${path(f.points, onStage)}" fill="#000"/>`).join('')}</mask><g mask="url(#o)" stroke-linejoin="round"><path d="${all}" fill="${C.third}" fill-opacity=".22" stroke="${C.ink}" stroke-width="7.5"/><path d="${all}" fill="none" stroke="${C.third}" stroke-width="4"/></g>`;
+}
+/** A piece whose colour does not match the rest of its side. */
+function wrongPiece(q) {
+  const [x, y] = onStage(q), r = Math.max(5, Math.min(11, state.view.scale * state.photo.long * 0.016));
+  return [[0.68, C.ink], [0.36, C.third]].map(([w, c]) => ring({ x, y, r }, r * w, c)).join('');
+}
 function drawStage() {
   const v = state.view, m = state.marks, lines = $('svg.lines');
   Object.assign($('img.photo').style, { width: `${state.photo.w}px`, height: `${state.photo.h}px`, transform: `translate(${v.x}px, ${v.y}px) scale(${v.scale})` });
@@ -537,11 +563,10 @@ function drawStage() {
     $$('[data-hand]').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.hand) === m.hand));
     return;
   }
-  if (state.screen === 'result') { const now = dialNow(); lines.innerHTML = now ? drawMeasure(now) : ''; return; }
+  if (state.screen === 'result') { const now = dialNow(), { tips } = state.shots[state.at]; lines.innerHTML = (tips ? drawOther(tips) : '') + (now ? drawMeasure(now) : '') + circled().map(wrongPiece).join(''); return; }
   if (state.screen === 'find') { lines.innerHTML = ''; return; }
   if (state.screen === 'other') {
-    const { faces, over } = state.other.found, all = faces.map((f) => path(f.points, onStage)).join('');
-    lines.innerHTML = `<mask id="o" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${over.map((f) => `<path d="${path(f.points, onStage)}" fill="#000"/>`).join('')}</mask><g mask="url(#o)" stroke-linejoin="round"><path d="${all}" fill="${C.third}" fill-opacity=".22" stroke="${C.ink}" stroke-width="7.5"/><path d="${all}" fill="none" stroke="${C.third}" stroke-width="4"/></g>`;
+    lines.innerHTML = drawOther(state.other.found);
     return;
   }
   // Lines of a part behind another one are cut off where the nearer part covers them.
@@ -550,7 +575,7 @@ function drawStage() {
     const cover = faces.filter((f) => order.indexOf(f.block) > i).map((f) => `<path d="${path(f.points, onStage)}" fill="#000" stroke="#000"/>`).join('');
     return `<mask id="m${i}" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><path d="M-5000-5000H5000V5000H-5000Z" fill="#fff"/>${cover}</mask><g mask="url(#m${i})">${faces.filter((f) => f.block === block && f.face !== null).map((f) => double(path(f.points, onStage), 1.4)).join('')}</g>`;
   }).join('');
-  if (state.screen === 'colour') lines.innerHTML += compare(m, sample, { apart: ROOM / (v.scale * state.photo.long), gaps: [M.turnedGaps(m)[state.gapAt]] }).list[0].spots.map(circle).join('');
+  if (state.screen === 'colour') lines.innerHTML += compare(m, sample, { apart: ROOM / (v.scale * state.photo.long), gaps: [M.turnedGaps(m)[state.gapAt]], only: matching() }).list[0].spots.map(circle).join('');
   if (state.screen === 'points') {
     const order = [...new Set(m.pins.map((p) => p.block))].sort((a, b) => a - b), shape = ['<circle r="7"', '<rect x="-7" y="-7" width="14" height="14"', '<rect x="-6" y="-6" width="12" height="12" transform="rotate(45)"'], fill = ['#fff', C.within, C.third];
     lines.innerHTML += drawMeasure(dialNow()) + m.pins.map((p) => { const [x, y] = onStage(p), i = order.indexOf(p.block) % 3; return `<g transform="translate(${x} ${y})">${shape[i]} fill="${fill[i]}" stroke="${C.ink}" stroke-width="2"/></g>`; }).join('');
@@ -702,6 +727,8 @@ const DO = {
   match() { if (state.gapAt + 1 < M.turnedGaps(state.marks).length) openColour(state.gapAt + 1); else finish(); },
   finish,
   answer: ({ is }) => complete(is),
+  /** A person puts right what the app read from the colours; an empty answer takes that back. */
+  moves({ is }) { for (const s of state.shots) s.hand = null; state.shots[0].hand = is || null; show(); $('[data-do=moves]').focus({ preventScroll: true }); },
   swap() { state.marks = M.swapNumbers(state.marks); show(); $('[data-do=swap]').focus(); },
   result() { state.plan = null; dropPhoto(); show('result'); },
   pair({ k }) { state.pick = Number(k); state.view = null; show(); $(`[data-k="${k}"]`).focus(); },

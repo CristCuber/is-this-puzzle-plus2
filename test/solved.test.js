@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../src/marks.js';
+import { axisOptions } from '../src/pose.js';
+import { movesLeft, paired, settled } from '../src/solved.js';
+import { compare } from '../src/compare.js';
+import { poseOf } from './draw.js';
+import { allMoves, stateOf } from './states.js';
+
+const ALL = ['222', '333', '444', '555', '666', '777', 'skewb', 'fto', 'pyram', 'minx'], SURE = ALL.filter((p) => p !== 'minx');
+/** Marks as a person has confirmed them, and the colours that go with them. */
+function shot(puzzle, moves, { twist = 25, option = 0, gap = null, ...look } = {}) {
+  const o = axisOptions(puzzle)[option], g = gap ?? (puzzle === 'pyram' ? 1 : o.nearGap(M.newMarks(puzzle).gaps.length)), pose = poseOf(puzzle, option, [g], { twists: [twist] });
+  const state = stateOf(puzzle, { option, gaps: [g], pose }, moves, look), marks = M.placed(M.newMarks(puzzle), { gaps: [g], pose, option }, state.sample);
+  assert.ok(marks, `${puzzle}: marks`);
+  return { ...state, marks, axis: o.axis, gap: g };
+}
+const read = (s) => movesLeft(s.marks, s.sample), few = (list, n) => list.filter((_, i) => i % Math.ceil(list.length / n) === 0);
+/** Moves that are not just another angle of the part that is off. */
+const others = (puzzle, { axis, gap }) => allMoves(puzzle).filter((m) => m.axis !== axis || m.gap !== gap);
+
+for (const puzzle of ALL) test(`FR-030: ${puzzle}: one layer off and nothing else: no move left, nothing circled`, () => {
+  for (const twist of [25, -18]) { const r = read(shot(puzzle, [], { twist })); assert.equal(r.left, 'none', `${twist}`); assert.deepEqual(r.spots, []); assert.equal(r.part, puzzle === 'minx'); }
+});
+for (const puzzle of SURE) test(`FR-030: ${puzzle}: one move left is seen, and the circles are on pieces of another colour`, () => {
+  const base = shot(puzzle, []);
+  for (const move of few(others(puzzle, base), 12)) {
+    const s = shot(puzzle, [move]), r = read(s);
+    if (puzzle === 'pyram' && !r.spots.length && s.marks.pose && !seen(s, base)) continue; // a tip at the back
+    assert.equal(r.left, 'one', move.name); assert.ok(r.spots.length > 0, move.name);
+    for (const q of r.spots) assert.ok(s.colourAt(q.u, q.v) !== null, `${move.name}: on a piece`);
+  }
+});
+/** Whether the move changed anything in view at all. */
+function seen(s, base) { for (let u = -0.3; u < 0.3; u += 0.01) for (let v = -0.3; v < 0.3; v += 0.01) if (s.colourAt(u, v) !== base.colourAt(u, v)) return true; return false; }
+
+for (const puzzle of ['333', '444', '555', 'skewb', 'fto']) test(`FR-030: ${puzzle}: two moves left are more than one`, () => {
+  const base = shot(puzzle, []), list = others(puzzle, base).filter((m) => m.axis !== base.axis); let right = 0, all = 0;
+  for (const a of few(list, 4)) for (const b of few(list.filter((m) => m.axis !== a.axis), 3)) { const { left } = read(shot(puzzle, [a, b])); assert.notEqual(left, 'none', `${a.name} ${b.name}`); all++; if (left === 'more') right++; }
+  assert.ok(right >= 0.8 * all, `${right} of ${all}`);
+});
+test('FR-030: a layer that is a whole step and a bit off is its own angle, not a move that is left', () => {
+  for (const puzzle of ['333', 'fto', 'skewb']) {
+    const s0 = shot(puzzle, []), own = allMoves(puzzle).find((m) => m.axis === s0.axis && m.gap === s0.gap && m.way > 0);
+    const r = read(shot(puzzle, [own])); assert.equal(r.left, 'none', puzzle);
+  }
+});
+test('FR-030: a print on the middle of a face, and a different light on every side, are no wrong colours', () => {
+  const light = (face, block) => { const k = 0.5 + 0.1 * ((face * 3 + block * 2) % 6); return [k * 1.08, k, k * 0.85]; };
+  for (const puzzle of ['333', '555', 'fto', 'skewb', 'pyram']) { const r = read(shot(puzzle, [], { light, logo: 4, noise: 0.08 })); assert.equal(r.left, 'none', puzzle); }
+  const s = shot('333', [], { light, logo: 4, noise: 0.08 }), move = allMoves('333').find((m) => m.axis !== s.axis);
+  assert.equal(read(shot('333', [move], { light, logo: 4, noise: 0.08 })).left, 'one');
+});
+test('FR-030: colours that cannot be told apart say nothing', () => {
+  const s = shot('333', []); let n = 3; const wild = () => { n = (n * 16807) % 2147483647; return [n % 256, (n >> 8) % 256, (n >> 16) % 256]; };
+  assert.equal(movesLeft(s.marks, () => [128, 128, 128]).left, 'unclear');
+  assert.ok(['unclear', 'more'].includes(movesLeft(s.marks, wild).left));
+});
+test('FR-031: a move left on a Megaminx is pointed out, and it always says that only a part was seen', () => {
+  const base = shot('minx', []), { eye } = axisOptions('minx')[0], near = others('minx', base).filter((m) => m.axis !== base.axis && m.cut > 0 && m.dir.reduce((n, x, i) => n + x * eye[i], 0) > 0.5);
+  assert.ok(near.length > 1);
+  for (const move of few(near, 4)) { const r = read(shot('minx', [move])); assert.equal(r.left, 'one', move.name); assert.equal(r.part, true); assert.ok(r.spots.length); }
+});
+test('FR-032: a tip that is off by itself is left out', () => {
+  const s0 = shot('pyram', []), tip = allMoves('pyram').find((m) => m.gap === 0 && m.axis !== s0.axis && seen(shot('pyram', [m]), s0)), s = shot('pyram', [tip]);
+  assert.equal(read(s).left, 'one'); assert.equal(movesLeft(s.marks, s.sample, { without: [tip.dir] }).left, 'none');
+});
+test('FR-033: a Square-1, or a photo without measured points, is not read', () => {
+  assert.equal(movesLeft(M.newMarks('sq1'), () => [128, 128, 128]), null);
+  const m = M.newMarks('333', null); assert.equal(movesLeft({ ...m, gaps: m.gaps.map(() => 'aligned') }, () => [128, 128, 128]), null);
+});
+
+/** Degrees between the two parts of the only gap that is off, as they are paired now. */
+const angleOf = ({ pose }) => { const a = pose.turns[0] - pose.turns[1]; return Math.abs((Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI); };
+test('FR-030: with a move left, the layer that is off is still read from the colours it belongs to', () => {
+  for (const puzzle of ['222', '333', '444', 'fto', 'skewb']) {
+    const base = shot(puzzle, []);
+    for (const move of few(others(puzzle, base), 8)) for (const twist of [30, -25]) {
+      const s = shot(puzzle, [move], { twist }), step = (M.axis(s.marks).step * Math.PI) / 180;
+      const way = (k) => { let m = s.marks; for (let i = 0; i < k; i++) m = M.rematch(m, s.gap); return m; };
+      for (let k = 0; k < Math.round((2 * Math.PI) / step); k++) {
+        const m = paired(way(k), s.sample), r = movesLeft(m, s.sample);
+        if (Math.abs(angleOf(way(k)) - Math.abs(twist)) < 1) assert.ok(Math.abs(angleOf(m) - Math.abs(twist)) < 1, `${puzzle} ${move.name}: a right pairing stays`);
+        assert.equal(r.left, 'one', `${puzzle} ${move.name} ${k}`); assert.equal(r.round, null);
+      }
+    }
+  }
+});
+test('FR-030: the two circles to compare lie on pieces of one colour, also with a move left', () => {
+  for (const puzzle of ['333', '444', 'fto', 'skewb']) {
+    const base = shot(puzzle, []); let shown = 0, all = 0;
+    for (const move of few(others(puzzle, base), 10)) {
+      const s = shot(puzzle, [move]), m = paired(s.marks, s.sample), r = movesLeft(m, s.sample), c = compare(m, s.sample, { only: r.match }); all++;
+      if (!c.agreed) continue; shown++;
+      const [a, b] = c.list[0].spots.map((q) => s.colourAt(q.u, q.v)); assert.ok(a >= 0); assert.equal(a, b, `${puzzle} ${move.name}`);
+    }
+    assert.ok(shown >= 0.7 * all, `${puzzle}: ${shown} of ${all}`);
+  }
+});
+test('FR-030: when a person pairs the layers in a way the colours speak against, nothing is counted and the pairing stays', () => {
+  const s = shot('333', []), wrong = M.rematch(s.marks, s.gap), r = movesLeft(wrong, s.sample);
+  assert.equal(r.left, 'unclear'); assert.equal(r.round, null); assert.equal(paired(wrong, s.sample), wrong);
+});
+test('FR-030: a count that needs the layers paired in another way than a person confirmed is not used', () => {
+  const s = shot('333', [few(others('333', shot('333', [])), 1)[0]]), r = movesLeft(s.marks, s.sample);
+  assert.equal(settled(r), r); assert.equal(settled(null), null);
+  const other = settled({ ...r, round: { gap: 0, k: 1 } }); assert.equal(other.left, 'unclear'); assert.deepEqual(other.spots, []);
+});

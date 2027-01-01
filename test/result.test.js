@@ -172,3 +172,44 @@ test('FR-014: a photo to add is only asked for when it can show something', () =
   assert.equal(R.canAdd(sum([pair(0, 46), eye(1)])), true);
   assert.equal(R.canAdd(sum([pair(0, 20), eye(1)])), false);
 });
+
+test('FR-030: a move that is left counts like a pair over its limit', () => {
+  const with_ = (left, ...pairs) => R.summarise([{ pairs }], { left });
+  for (const [left, pairs, kind, possible] of [
+    ['none', [pair(0, 20), eye(1)], 'ok', ['ok']], ['one', [pair(0, 20), eye(1)], 'plus2', ['plus2']], ['one', [pair(0, 52), eye(1)], 'dnf', ['dnf']],
+    ['one', [pair(0, 46), eye(1)], 'unsure', ['plus2', 'dnf']], ['one', [pair(0, 20), unseen(1)], 'unseen', ['plus2', 'dnf']],
+    ['more', [pair(0, 20), eye(1)], 'dnf', ['dnf']], ['unclear', [pair(0, 20), eye(1)], 'ok', ['ok']], [null, [pair(0, 52), eye(1)], 'plus2', ['plus2']],
+  ]) { const s = with_(left, ...pairs); assert.equal(s.kind, kind, `${left} ${kind}`); assert.deepEqual(s.possible, possible); assert.equal(s.rows.length, 2); }
+  assert.deepEqual(with_('one', pair(0, 20), eye(1)).rules, ['10f1', '10e3']);
+});
+test('FR-031: a move that may be left keeps the result open, unless it is a DNF anyway', () => {
+  const s = R.summarise([{ pairs: [pair(0, 20), eye(1)] }], { left: 'maybe' });
+  assert.equal(s.kind, 'other'); assert.deepEqual(s.possible, ['ok', 'plus2']);
+  assert.equal(R.summarise([{ pairs: [pair(0, 52), pair(1, 60)] }], { left: 'maybe' }).kind, 'dnf');
+});
+test('FR-030: several photos: the one that sees more left counts, and what a person says goes first', () => {
+  const r = (left, part = false) => ({ left, part, spots: [] });
+  assert.equal(R.leftOf([{ colours: r('none') }, { colours: r('one') }]), 'one');
+  assert.equal(R.leftOf([{ colours: r('more') }, { colours: r('one') }]), 'more');
+  assert.equal(R.leftOf([{ colours: r('unclear') }, { colours: r('none') }]), 'none');
+  assert.equal(R.leftOf([{ colours: null }]), null);
+  assert.equal(R.leftOf([{ colours: r('one', true) }]), 'maybe'); assert.equal(R.leftOf([{ colours: r('more', true) }]), 'maybe');
+  assert.equal(R.leftOf([{ colours: r('none', true) }]), 'none');
+  assert.equal(R.leftOf([{ colours: r('one'), hand: 'none' }, { colours: r('one') }]), 'none');
+});
+test('FR-032: every tip that is off and not measured can be one more over its limit', () => {
+  const within = { pairs: [{ k: 0, angle: 20, error: 1, seen: true, limit: 60, rule: '10f3' }] };
+  assert.deepEqual(R.summarise([within], { other: 1 }).possible, ['ok', 'plus2']);
+  assert.deepEqual(R.summarise([within], { other: 2 }).possible, ['ok', 'plus2', 'dnf']);
+});
+test('FR-030: what the result says about the colours, and what its link changes', () => {
+  assert.deepEqual(R.colourRow('one', { circled: true }), { text: 'left.one', strong: true, link: 'left.wrong', is: 'none' });
+  assert.equal(R.colourRow('more', { circled: false }).text, 'left.more.away'); // the circles are on another photo
+  assert.deepEqual(R.colourRow('maybe', { circled: true }), { text: 'left.maybe', strong: true, link: 'left.wrong', is: 'none' });
+  assert.deepEqual(R.colourRow('none'), { text: 'left.none', strong: false, link: 'left.unsolved', is: 'one' });
+  assert.equal(R.colourRow('none', { part: true }).text, 'left.part');
+  assert.deepEqual(R.colourRow('unclear'), { text: 'left.unclear', strong: true, link: 'left.set', is: 'one' });
+  assert.deepEqual(R.colourRow('one', { hand: 'one', circled: true }), { text: 'left.hand.one', strong: true, link: 'left.undo', is: '' });
+  assert.deepEqual(R.colourRow('none', { hand: 'none' }), { text: 'left.hand.none', strong: false, link: 'left.undo', is: '' });
+  assert.deepEqual(R.colourRow(null), { text: 'left.off', strong: true });
+});

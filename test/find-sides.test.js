@@ -42,3 +42,17 @@ test('FR-004: an FTO that is not off, seen from above: nothing is placed as if i
   const pose = poseOf('fto', 0, [0], { twists: [0.3], tilt: 0, lean: 65 }), f = findPuzzle(draw('fto', 0, [0], pose), { puzzle: 'fto', option: 0, start: aimedPose(M.newMarks('fto').pose, { k: 1.34375, v: -0.046153846153846156 }), aimed: true });
   assert.equal(f.sure, false, `${f.pose.turns.map((t) => t * 57.3)}, ${f.cost} ${f.lead}`);
 });
+test('FR-032: a Pyraminx with a layer and a tip off, on a soft picture: sure of the right angle or not sure', () => {
+  const soft = ({ data, width, height }, r) => { // the mean of a square: what a phone that is not held still does to lines
+    let from = Float32Array.from(data);
+    for (const step of [4, 4 * width]) { const to = new Float32Array(from.length); for (let i = 0; i < from.length; i++) { let sum = 0, n = 0; for (let k = -r; k <= r; k++) { const j = i + k * step; if (j >= 0 && j < from.length) { sum += from[j]; n++; } } to[i] = sum / n; } from = to; }
+    return { data: Uint8ClampedArray.from(from), width, height };
+  };
+  const o = axisOptions('pyram')[0], tips = PUZZLES.pyram.axes.filter((a) => a.id !== o.axis);
+  for (const [twist, turn] of [[35, 45], [-45, 50]]) for (const r of [1, 3]) {
+    const pose = poseOf('pyram', 0, [1], { twists: [twist] }), near = [...tips].sort((a, b) => dot(a.dir, pose.fwd) - dot(b.dir, pose.fwd))[0];
+    const picture = soft(drawSides('pyram', { ...pose, turns: [0] }, [{ axis: o.axis, gap: 1, turn: twist }, { axis: near.id, gap: 0, turn }]), r), f = findPuzzle(picture, { puzzle: 'pyram', option: 0, start: start('pyram', 0), aimed: true, all: true });
+    if (!f?.sure) continue;
+    f.gaps.forEach((_, i) => { const a = Math.abs((((((f.pose.turns[i] - f.pose.turns[i + 1]) * 180) / Math.PI + 60) % 120) + 120) % 120 - 60); assert.ok(a > 7, `${twist}/${turn}, soft ${r}: sure of ${a.toFixed(1)} degrees`); });
+  }
+});

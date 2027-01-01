@@ -106,16 +106,31 @@ The result shows the measured angle, its margin and what it means under the limi
 <img src="images/en/points.jpg" width="240" alt="The points that were measured">
 </p>
 
+#### Colours in view
+
+The app compares the colours of every piece in the photo by itself and says on the result what it found.
+
+| Text | Meaning | If the app is mistaken |
+|---|---|---|
+| **All colours in view match** | No wrong piece on the sides in view. It does not mean that the puzzle is solved | Tap **Not solved** |
+| **Circled colours off: 1 move left** | Counts like one pair over the limit | Tap **Wrong** |
+| **Circled colours off: 2+ moves left** | The result is DNF | Tap **Wrong** |
+| **Colours not clear** | Colours are not counted. Check the real puzzle | Tap **1 move left** if you see that one is left |
+
+- **Megaminx:** not all sides can be seen. If colours do not match, the result is **Not final**.
+- **Pyraminx:** if another tip is off too, the app outlines it in yellow. The result is **Not final**, because the angle of that tip is not measured.
+- **Square-1:** colours are not checked yet.
+
 ## Read the result
 
 | Result | Meaning | What next |
 |---|---|---|
 | **Within limit** | No pair is over the limit | The judge decides |
-| **+2** | One pair is over the limit | The judge decides |
-| **DNF** | Two or more pairs are over the limit | The judge decides |
+| **+2** | One pair is over the limit, or 1 move is left | The judge decides |
+| **DNF** | Two or more pairs are over the limit, 2 or more moves are left, or 1 move is left and one pair is over the limit | The judge decides |
 | **Unclear** | The angle is too close to the limit for the app to say | Add a photo from another angle, or check the real puzzle |
 | **Not all seen** | A pair has not been seen and could change the result | Tap **Add a photo** |
-| **Not final** | Another side of a Megaminx is off, and the app did not measure it | Check on the real puzzle whether that side is over 36°. The judge decides |
+| **Not final** | Another side of a Megaminx or a tip of a Pyraminx is off and was not measured, or colours on a Megaminx do not match | Check what the app points out on the real puzzle. The judge decides |
 
 <p>
 <img src="images/en/result-plus2.jpg" width="240" alt="Result: 56 degrees, +2">

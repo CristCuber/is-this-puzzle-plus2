@@ -125,9 +125,11 @@ export function progress(m) {
 export function gapList(m) {
   return m.gaps.map((state, gap) => { const k = pairNumber(m, gap); return { gap, k, state, a: k + 1, b: k + 2 }; }).sort((a, b) => a.k - b.k);
 }
-/** One gap and nothing to match with an earlier photo: the side alone says which layer is off. */
 /** Sides that do not touch can be off at the same time, but only the two ends of one axis are measured. */
 export const manySides = (m) => m.puzzle === 'minx';
+/** Tips that turn by themselves, and are not measured either. */
+export const hasTips = (m) => m.puzzle === 'pyram';
+/** One gap and nothing to match with an earlier photo: the side alone says which layer is off. */
 export const oneGap = (m) => m.gaps.length === 1 && !m.plan;
 /** What stays where it was: the part away from the gap that is off. */
 const stillTurn = (m, turns) => (slides(m) || axisOptions(m.puzzle)[m.option].near ? turns.at(-1) : turns[0]);

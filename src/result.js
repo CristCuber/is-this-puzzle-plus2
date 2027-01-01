@@ -27,16 +27,33 @@ function combine(list) {
 
 const ORDER = ['over', 'near', 'unseen', 'within', 'aligned'];
 
-/** readings: [{ pairs }], one per photo, all with the same pairs. other: another side of the puzzle is off as well, and nobody has measured it. */
-export function summarise(readings, { other = false } = {}) {
+/** What the colours on all photos say together: the photo that shows most left counts. What a person has said (hand) goes first. null: nothing was read. */
+export function leftOf(shots) {
+  const hand = shots.find((s) => s.hand)?.hand;
+  if (hand) return hand;
+  const all = shots.flatMap((s) => (s.colours ? [s.colours.part && ['one', 'more'].includes(s.colours.left) ? 'maybe' : s.colours.left] : []));
+  return ['more', 'one', 'maybe', 'none', 'unclear'].find((x) => all.includes(x)) ?? null;
+}
+const gone = { angle: 180, error: 0, seen: true, limit: 0 }, LEFT = { one: [{ id: 'left', ...gone }], more: [{ id: 'left', ...gone }, { id: 'left2', ...gone }], maybe: [{ id: 'left', seen: false }] };
+
+/** readings: [{ pairs }], one per photo, all with the same pairs. other: another side of the puzzle is off as well, or how many of them, and nobody has measured it. left: from leftOf; a move that is left counts like a pair over its limit. */
+export function summarise(readings, { other = false, left = null } = {}) {
   const ks = [...new Set(readings.flatMap((r) => r.pairs.map((p) => p.k)))].sort((a, b) => a - b);
   const pairs = ks.map((k) => ({ ...combine(readings.flatMap((r) => r.pairs.filter((p) => p.k === k))), id: k }));
-  const v = verdict(other ? [...pairs, { id: 'other', seen: false }] : pairs), state = (p) => (v.over.includes(p.k) ? 'over' : v.near.includes(p.k) ? 'near' : !p.seen ? 'unseen' : p.byEye ? 'aligned' : 'within');
+  const v = verdict([...pairs, ...(LEFT[left] ?? []), ...Array.from({ length: Number(other) }, () => ({ id: 'other', seen: false }))]), open = other || left === 'maybe', state = (p) => (v.over.includes(p.k) ? 'over' : v.near.includes(p.k) ? 'near' : !p.seen ? 'unseen' : p.byEye ? 'aligned' : 'within');
   const rows = pairs.map((p) => ({ k: p.k, state: state(p), angle: p.angle, band: measured(p) ? band(p) : null, limit: p.limit }));
   rows.sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || (b.angle ?? 0) - (a.angle ?? 0) || a.k - b.k);
-  return { kind: other && v.kind !== 'dnf' ? 'other' : v.kind, possible: v.possible, rows, rules: [...new Set(pairs.map((p) => p.rule)), ...v.possible.map((o) => RULES.outcomes[o])] };
+  return { kind: open && v.kind !== 'dnf' ? 'other' : v.kind, possible: v.possible, rows, rules: [...new Set(pairs.map((p) => p.rule)), ...v.possible.map((o) => RULES.outcomes[o])] };
 }
 
+/** What the result says about the colours, and its link: what a tap on it makes of them (see hand in leftOf). circled: the pieces are on the photo that shows; part: too little of the puzzle does. */
+export function colourRow(left, { hand = null, part = false, circled = false } = {}) {
+  if (hand) return { text: `left.hand.${hand}`, strong: hand === 'one', link: 'left.undo', is: '' };
+  if (left === null) return { text: 'left.off', strong: true };
+  if (left === 'none') return { text: part ? 'left.part' : 'left.none', strong: false, link: 'left.unsolved', is: 'one' };
+  if (left === 'unclear') return { text: 'left.unclear', strong: true, link: 'left.set', is: 'one' };
+  return { text: `left.${left}${circled ? '' : '.away'}`, strong: true, link: 'left.wrong', is: 'none' };
+}
 /** With another side off: 'dnf' when one more pair over the limit would make it that, else 'look': nothing can be said yet. */
 export const otherMeans = (summary) => (summary.possible[0] === 'plus2' ? 'dnf' : 'look');
 /** Whether one more photo can show something that is still missing. */

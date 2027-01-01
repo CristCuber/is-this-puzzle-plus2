@@ -41,7 +41,46 @@ test('FR-014: a layer that is split off but not turned, or both layers of one ax
   const both = poseOf('minx', 0, [0, 1], { twists: [35, -30] });
   assert.equal(secondSide(draw('minx', 0, [0, 1], both), { puzzle: 'minx', option: 0, gaps: [0, 1], pose: seen(both) }), null);
 });
-test('FR-014: only a Megaminx is looked at this way', () => {
+test('FR-032: tips of a Pyraminx that are off as well are found, and none where there is none', () => {
+  const o = axisOptions('pyram')[0], dirOf = (id) => axisOf('pyram', id).dir, task = (pose) => ({ puzzle: 'pyram', option: 0, gaps: [1], pose: seen(pose) });
+  const tips = PUZZLES.pyram.axes.filter((a) => a.id !== o.axis).map((a) => ({ axis: a.id, gap: 0 }));
+  for (const twist of [35, -30]) {
+    const pose = poseOf('pyram', 0, [1], { twists: [twist] }), layer = { axis: o.axis, gap: 1, turn: twist }, list = [...tips].sort((a, b) => dot(dirOf(a.axis), pose.fwd) - dot(dirOf(b.axis), pose.fwd));
+    assert.equal(secondSide(drawSides('pyram', { ...pose, turns: [0] }, [layer]), task(pose)), null, `${twist}: none`);
+    for (const turn of [45, -45]) { const s = secondSide(drawSides('pyram', { ...pose, turns: [0] }, [layer, { ...list[0], turn }]), task(pose)); assert.ok(s, `${twist}/${turn}: found`); assert.ok(dot(s.dir, dirOf(list[0].axis)) > 0.99); assert.ok(s.faces.length);
+      assert.ok(Math.abs(((s.pose.turns[0] - s.pose.turns[1]) * 180) / Math.PI - twist) < 4, `${twist}/${turn}: the layer that was measured keeps its angle`); }
+    const both = secondSide(drawSides('pyram', { ...pose, turns: [0] }, [layer, { ...list[0], turn: 45 }, { ...list[1], turn: -45 }]), task(pose));
+    assert.equal(both?.dirs.length, 2, `${twist}: both`);
+  }
+});
+test('FR-032: a tip of a Pyraminx is found with shine over one of its corners, and shine alone is no tip that is off', () => {
+  const o = axisOptions('pyram')[0], tips = PUZZLES.pyram.axes.filter((a) => a.id !== o.axis);
+  const shine = ({ data, width, height }, { u, v }, r) => { // a white spot, its size as a share of the picture
+    const long = Math.max(width, height), x0 = u * long + width / 2, y0 = v * long + height / 2, out = Uint8ClampedArray.from(data);
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (Math.hypot(x - x0, y - y0) < r * long) out.fill(235, (y * width + x) * 4, (y * width + x) * 4 + 3);
+    return { data: out, width, height };
+  };
+  for (const twist of [35, -45]) {
+    const pose = poseOf('pyram', 0, [1], { twists: [twist] }), near = [...tips].sort((a, b) => dot(a.dir, pose.fwd) - dot(b.dir, pose.fwd))[0], task = { puzzle: 'pyram', option: 0, gaps: [1], pose: seen(pose) };
+    const picture = (turn) => drawSides('pyram', { ...pose, turns: [0] }, [{ axis: o.axis, gap: 1, turn: twist }, ...(turn ? [{ axis: near.id, gap: 0, turn }] : [])]);
+    const { points } = secondSide(picture(45), task).faces.reduce((a, b) => { const size = ({ points: q }) => Math.abs(q.reduce((n, p, i) => { const r = q[(i + 1) % q.length]; return n + p.u * r.v - r.u * p.v; }, 0)); return size(b) > size(a) ? b : a; });
+    const r = 0.35 * Math.hypot(points[0].u - points[1].u, points[0].v - points[1].v);
+    points.forEach((corner, i) => {
+      const s = secondSide(shine(picture(45), corner, r), task);
+      assert.ok(s, `${twist}, corner ${i}: found`); assert.ok(dot(s.dir, near.dir) > 0.99); assert.ok(Math.abs(s.angle - 45) < 5, `${s.angle}`);
+      assert.equal(secondSide(shine(picture(0), corner, r), task), null, `${twist}, corner ${i}: none`);
+    });
+  }
+});
+test('FR-032: a tip of a Pyraminx that is off by little is not told: real photos with no tip off were read as up to 17 degrees', () => {
+  const o = axisOptions('pyram')[0], tips = PUZZLES.pyram.axes.filter((a) => a.id !== o.axis);
+  for (const twist of [35, -45]) for (const [turn, told] of [[17, false], [-17, false], [24, true], [-24, true]]) {
+    const pose = poseOf('pyram', 0, [1], { twists: [twist] }), near = [...tips].sort((a, b) => dot(a.dir, pose.fwd) - dot(b.dir, pose.fwd))[0];
+    const s = secondSide(drawSides('pyram', { ...pose, turns: [0] }, [{ axis: o.axis, gap: 1, turn: twist }, { axis: near.id, gap: 0, turn }]), { puzzle: 'pyram', option: 0, gaps: [1], pose: seen(pose) });
+    assert.equal(!!s, told, `${twist}/${turn}: ${s?.angle}`);
+  }
+});
+test('FR-014: a cube is not looked at this way', () => {
   const pose = poseOf('333', 0, [0], { twists: [30] });
   assert.equal(secondSide(draw('333', 0, [0], pose), { puzzle: '333', option: 0, gaps: [0], pose }), null);
 });

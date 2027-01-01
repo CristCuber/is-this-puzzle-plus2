@@ -216,9 +216,9 @@ function lookAllRound(maps, puzzle, option, start, aimed) {
 }
 const nextOf = (rivals) => Math.min(1, ...rivals.map((x) => x.all));
 
-/** Not sure of one side because another one is off too? Then neither fits well alone and they rival each other, but both together fit. null if not. */
+/** Not sure of one side because another one is off too? Then neither fits well alone and they rival each other, but both together fit. null if not. Only a Megaminx: the numbers were set on that, and a tip of a Pyraminx is small enough to be sure without it. */
 function withSecond(maps, puzzle, best, rivals) {
-  if (best.few || best.gaps.length > 1 || Math.abs(wrap(best.p[TURNS] / D, best.axis.step)) <= STILL) return null;
+  if (puzzle !== 'minx' || best.few || best.gaps.length > 1 || Math.abs(wrap(best.p[TURNS] / D, best.axis.step)) <= STILL) return null;
   const s = secondOn(maps.fine, { puzzle, option: best.option, gaps: best.gaps, pose: best.pose });
   if (!s || s.fit >= BOTH) return null;
   const view = [best.pose.right, best.pose.down, best.pose.fwd].map((v) => dot(v, s.dir)), more = (x) => x.gaps.length > 1 && x.option === best.option && x.gaps.includes(best.gaps[0]), next = nextOf(rivals.filter((x) => dot(looks(x), view) <= SAME && !more(x))); // more: this one and the layer across, which only makes up for the second side

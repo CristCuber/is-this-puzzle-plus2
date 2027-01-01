@@ -46,6 +46,11 @@ test('FR-015: the guide explains every result the app can give', () => {
     for (const k of Object.keys(TEXT[lang]).filter((x) => /^result\.(ok|plus2|dnf|unsure|unseen|other)$/.test(x))) assert.ok(html.includes(`<b>${TEXT[lang][k]}</b>`), k);
   }
 });
+test('FR-030: what puts the colours right looks like a button, not like underlined words', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  const [, looks] = app.match(/<button class="([\w -]+)" data-do="moves"/), rule = css.match(/\.rows \.left \.fix \{([^}]*)\}/)?.[1] ?? '';
+  assert.equal(looks, 'fix'); assert.match(rule, /border: 2px solid var\(--fg\)/); assert.match(rule, /border-radius/); assert.doesNotMatch(rule, /underline/);
+});
 test('the rows of the result page do not take their looks from a button elsewhere in the app', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), looks = new Set([...guideScreen(topicPage('result'), 'en').matchAll(/<li class="([\w-]+)"/g)].map((m) => m[1]));
   assert.ok(looks.size > 2); for (const c of looks) assert.doesNotMatch(css, new RegExp(`(^|[},]\\s*)\\.${c}\\b`, 'm'), c);
